@@ -2,9 +2,13 @@
 #include "pointer_list.h"
 #include "array_list.h"
 #include "common_types.h"
+#include "common_utils.h"
+#include "logging_facade.h"
+#include <stdlib.h>
+#include <common_random.h>
 
 
-Rc plistNew(PList *plist, u32 length)
+Rc plistNew(PList *plist, int length)
 {
     return alistNew(plist, length, sizeof(u64));
 }
@@ -15,7 +19,7 @@ Rc plistAppend(PList *plist, const void *ptr)
     return alistAppend(plist, &temp);
 }
 
-Rc plistResize(PList *plist, u32 length)
+Rc plistResize(PList *plist, int length)
 {
     return alistResize(plist, length);
 }
@@ -64,7 +68,7 @@ Rc plistReduce(PList *plist)
         return RC_OK;
     }
     int i = 0;
-    int end = (int) (plist->length - 1);
+    int end = plist->length - 1;
     while (i < plist->length)
     {
         void *ptr = plistGet(plist, i);
@@ -79,4 +83,22 @@ Rc plistReduce(PList *plist)
         }
     }
     return plistResize(plist, end + 1);
+}
+
+Rc plistShuffle(PList *plist)
+{
+    return plistShuffleRange(plist, 0, plist->length);
+}
+
+Rc plistShuffleRange(PList *plist, int start, int length)
+{
+    length = MIN(length, plist->length - start);
+    for (int i = length - 1; i > 0; i--)
+    {
+        int idx = randomInt(0, i + 1) + start;
+        void *tmp = plistGet(plist, i + start);
+        plistSet(plist, i + start, plistGet(plist, idx));
+        plistSet(plist, idx, tmp);
+    }
+    return RC_OK;
 }

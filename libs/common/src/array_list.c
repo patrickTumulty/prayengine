@@ -16,7 +16,7 @@
  * @param[[in]] size size of each list element 
  * @return RC_OK if successful 
  */
-Rc alistNew(AList *alist, u32 length, u32 size)
+Rc alistNew(AList *alist, int length, int size)
 {
     size_t s = (u64) size * length;
     if (s == 0)
@@ -32,12 +32,12 @@ Rc alistNew(AList *alist, u32 length, u32 size)
         }
     }
     alist->dataSize = s;
-    alist->elementSize = (int) size;
-    alist->length = (int) length;
+    alist->elementSize = size;
+    alist->length = length;
     return RC_OK;
 }
 
-Rc alistResize(AList *alist, u32 length)
+Rc alistResize(AList *alist, int length)
 {
     if (length == 0)
     {

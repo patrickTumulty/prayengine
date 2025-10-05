@@ -11,6 +11,7 @@ set(
     src/bool_mat.c
     src/common_utils.c
     src/logging_facade.c
+    src/common_future.c
     src/pointer_list.c
     src/tmem.c
     src/array_list.c
