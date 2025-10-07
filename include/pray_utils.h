@@ -9,6 +9,7 @@
 #define VEC2_EQ(V1, V2) (((V1).x == (V2).x) && ((V1).y == (V2).y))
 #define VEC2_ADD(V1, V2) ((Vector2) {(V1).x + (V2).x, (V1).y + (V2).y})
 #define VEC2_ADD_VALUE(V1, V) ((Vector2) {(V1).x + (V), (V1).y + (V)})
+#define VEC2_MULT_VALUE(V1, V) ((Vector2) {(V1).x * (V), (V1).y * (V)})
 
 // Delete this in th future
 typedef struct

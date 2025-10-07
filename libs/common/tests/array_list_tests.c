@@ -304,6 +304,295 @@ void emptyThenAdd()
     CU_ASSERT_EQUAL(stats.current, 0);
 }
 
+void plistAppendTest(void)
+{
+    PList plist = {};
+    plistNew(&plist, 0);
+
+    CU_ASSERT_EQUAL(plist.length, 0);
+
+    TestStruct structs[3] = {0};
+    for (int i = 0; i < 3; i++)
+    {
+        structs[i].arg1 = 1UL * i;
+        structs[i].arg2 = 2UL * i;
+    }
+
+    for (int i = 0; i < 3; i++)
+    {
+        Rc rc = plistAppend(&plist, &structs[i]);
+        CU_ASSERT_EQUAL(rc, RC_OK);
+        CU_ASSERT_EQUAL(plist.length, i + 1);
+    }
+
+    for (int i = 0; i < 3; i++)
+    {
+        TestStruct *ptr = plistGet(&plist, i);
+        CU_ASSERT_PTR_EQUAL(ptr, &structs[i]);
+        CU_ASSERT_EQUAL(ptr->arg1, 1UL * i);
+        CU_ASSERT_EQUAL(ptr->arg2, 2UL * i);
+    }
+
+    plistFree(&plist);
+
+    auto stats = tMemGetStats();
+    CU_ASSERT_EQUAL(stats.current, 0);
+}
+
+void plistResizeTest(void)
+{
+    PList plist = {};
+    plistNew(&plist, 5);
+
+    TestStruct structs[3] = {0};
+    for (int i = 0; i < 3; i++)
+    {
+        structs[i].arg1 = 10UL * i;
+        plistSet(&plist, i, &structs[i]);
+    }
+
+    Rc rc = plistResize(&plist, 10);
+    CU_ASSERT_EQUAL(rc, RC_OK);
+    CU_ASSERT_EQUAL(plist.length, 10);
+
+    for (int i = 0; i < 3; i++)
+    {
+        TestStruct *ptr = plistGet(&plist, i);
+        CU_ASSERT_PTR_EQUAL(ptr, &structs[i]);
+        CU_ASSERT_EQUAL(ptr->arg1, 10UL * i);
+    }
+
+    for (int i = 3; i < 10; i++)
+    {
+        void *ptr = plistGet(&plist, i);
+        CU_ASSERT_PTR_NULL(ptr);
+    }
+
+    rc = plistResize(&plist, 2);
+    CU_ASSERT_EQUAL(rc, RC_OK);
+    CU_ASSERT_EQUAL(plist.length, 2);
+
+    for (int i = 0; i < 2; i++)
+    {
+        TestStruct *ptr = plistGet(&plist, i);
+        CU_ASSERT_PTR_EQUAL(ptr, &structs[i]);
+    }
+
+    plistFree(&plist);
+
+    auto stats = tMemGetStats();
+    CU_ASSERT_EQUAL(stats.current, 0);
+}
+
+void plistClearTest(void)
+{
+    PList plist = {};
+    plistNew(&plist, 5);
+
+    TestStruct structs[3] = {0};
+    for (int i = 0; i < 3; i++)
+    {
+        structs[i].arg1 = 20UL * i;
+        plistSet(&plist, i, &structs[i]);
+    }
+
+    for (int i = 0; i < 3; i++)
+    {
+        void *ptr = plistGet(&plist, i);
+        CU_ASSERT_PTR_NOT_NULL(ptr);
+    }
+
+    Rc rc = plistClear(&plist);
+    CU_ASSERT_EQUAL(rc, RC_OK);
+
+    for (int i = 0; i < plist.length; i++)
+    {
+        void *ptr = plistGet(&plist, i);
+        CU_ASSERT_PTR_NULL(ptr);
+    }
+
+    plistFree(&plist);
+
+    auto stats = tMemGetStats();
+    CU_ASSERT_EQUAL(stats.current, 0);
+}
+
+void plistLengthTest(void)
+{
+    PList plist = {};
+    plistNew(&plist, 5);
+
+    CU_ASSERT_EQUAL(plistLength(&plist), 5);
+
+    plistResize(&plist, 10);
+    CU_ASSERT_EQUAL(plistLength(&plist), 10);
+
+    plistResize(&plist, 0);
+    CU_ASSERT_EQUAL(plistLength(&plist), 0);
+
+    plistFree(&plist);
+
+    auto stats = tMemGetStats();
+    CU_ASSERT_EQUAL(stats.current, 0);
+}
+
+int intComparator(void *a, void *b)
+{
+    int *ia = (int *) a;
+    int *ib = (int *) b;
+
+    if (*ia > *ib)
+    {
+        return 1;
+    }
+    if (*ia < *ib)
+    {
+        return -1;
+    }
+    return 0;
+}
+
+void plistSortTest(void)
+{
+    PList plist = {};
+    plistNew(&plist, 5);
+
+    int values[] = {5, 2, 8, 1, 9};
+    int expected[] = {1, 2, 5, 8, 9};
+
+    for (int i = 0; i < 5; i++)
+    {
+        plistSet(&plist, i, &values[i]);
+    }
+
+    Rc rc = plistSort(&plist, intComparator);
+    CU_ASSERT_EQUAL(rc, RC_OK);
+
+    for (int i = 0; i < 5; i++)
+    {
+        int *ptr = plistGet(&plist, i);
+        CU_ASSERT_PTR_NOT_NULL(ptr);
+        CU_ASSERT_EQUAL(*ptr, expected[i]);
+    }
+
+    plistFree(&plist);
+
+    auto stats = tMemGetStats();
+    CU_ASSERT_EQUAL(stats.current, 0);
+}
+
+void plistShuffleTest(void)
+{
+    PList plist = {};
+    plistNew(&plist, 10);
+
+    int values[10];
+    for (int i = 0; i < 10; i++)
+    {
+        values[i] = i;
+        plistSet(&plist, i, &values[i]);
+    }
+
+    Rc rc = plistShuffle(&plist);
+    CU_ASSERT_EQUAL(rc, RC_OK);
+
+    bool allSame = true;
+    for (int i = 0; i < 10; i++)
+    {
+        int *ptr = plistGet(&plist, i);
+        CU_ASSERT_PTR_NOT_NULL(ptr);
+        if (*ptr != i)
+        {
+            allSame = false;
+            break;
+        }
+    }
+
+    CU_ASSERT_EQUAL(allSame, false);
+
+    // Re-init
+    for (int i = 0; i < 10; i++)
+    {
+        plistSet(&plist, i, &values[i]);
+    }
+
+    rc = plistShuffleRange(&plist, 2, 5);
+    CU_ASSERT_EQUAL(rc, RC_OK);
+
+    allSame = true;
+    for (int i = 0; i < 2; i++)
+    {
+        int *ptr = plistGet(&plist, i);
+        CU_ASSERT_PTR_NOT_NULL(ptr);
+        if (*ptr != i)
+        {
+            allSame = false;
+            break;
+        }
+    }
+
+    CU_ASSERT_EQUAL(allSame, true);
+
+    allSame = true;
+    for (int i = 2; i < 7; i++)
+    {
+        int *ptr = plistGet(&plist, i);
+        CU_ASSERT_PTR_NOT_NULL(ptr);
+        if (*ptr != i)
+        {
+            allSame = false;
+            break;
+        }
+    }
+
+    CU_ASSERT_EQUAL(allSame, false);
+
+    allSame = true;
+    for (int i = 7; i < 10; i++)
+    {
+        int *ptr = plistGet(&plist, i);
+        CU_ASSERT_PTR_NOT_NULL(ptr);
+        if (*ptr != i)
+        {
+            allSame = false;
+            break;
+        }
+    }
+
+    CU_ASSERT_EQUAL(allSame, true);
+
+    plistFree(&plist);
+
+    auto stats = tMemGetStats();
+    CU_ASSERT_EQUAL(stats.current, 0);
+}
+
+void plistEdgeCasesTest(void)
+{
+    PList plist = {};
+    plistNew(&plist, 0);
+
+    CU_ASSERT_EQUAL(plist.length, 0);
+
+    void *ptr = plistGet(&plist, 0);
+    CU_ASSERT_PTR_NULL(ptr);
+
+    Rc rc = plistSet(&plist, 0, nullptr);
+    CU_ASSERT_EQUAL(rc, RC_OUT_OF_BOUNDS);
+
+    rc = plistReduce(&plist);
+    CU_ASSERT_EQUAL(rc, RC_OK);
+    CU_ASSERT_EQUAL(plist.length, 0);
+
+    rc = plistSort(&plist, intComparator);
+    CU_ASSERT_EQUAL(rc, RC_OK);
+
+    plistFree(&plist);
+
+    auto stats = tMemGetStats();
+    CU_ASSERT_EQUAL(stats.current, 0);
+}
+
 void plistReduceTest(void)
 {
     TestStruct structs[5] = {0};
@@ -353,6 +642,13 @@ void registerArrayListTests(void)
     CU_add_test(suite, "Out-of-Bounds test", alistOutOfBoundsTest);
     CU_add_test(suite, "Resize array test", alistResizeTest);
     CU_add_test(suite, "PList test", plistTest);
+    CU_add_test(suite, "PList Append test", plistAppendTest);
+    CU_add_test(suite, "PList Resize test", plistResizeTest);
+    CU_add_test(suite, "PList Clear test", plistClearTest);
+    CU_add_test(suite, "PList Length test", plistLengthTest);
+    CU_add_test(suite, "PList Sort test", plistSortTest);
+    CU_add_test(suite, "PList Shuffle test", plistShuffleTest);
+    CU_add_test(suite, "PList Edge Cases test", plistEdgeCasesTest);
     CU_add_test(suite, "PList Reduce test", plistReduceTest);
     CU_add_test(suite, "Empty then append", emptyThenAdd);
 }

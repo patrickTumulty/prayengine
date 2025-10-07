@@ -4,8 +4,8 @@
 #include "common_types.h"
 #include "common_utils.h"
 #include "logging_facade.h"
-#include <stdlib.h>
 #include <common_random.h>
+#include <stdlib.h>
 
 
 Rc plistNew(PList *plist, int length)
@@ -100,5 +100,43 @@ Rc plistShuffleRange(PList *plist, int start, int length)
         plistSet(plist, i + start, plistGet(plist, idx));
         plistSet(plist, idx, tmp);
     }
+    return RC_OK;
+}
+
+static void plistQuickSort(PList *plist, int low, int high, Comparator comparator)
+{
+    if (low >= high)
+    {
+        return;
+    }
+
+    void *pivot = plistGet(plist, high);
+    int i = low - 1;
+
+    for (int j = low; j < high; j++)
+    {
+        if (comparator(plistGet(plist, j), pivot) >= 0)
+        {
+            continue;
+        }
+        i++;
+        void *tmp = plistGet(plist, i);
+        plistSet(plist, i, plistGet(plist, j));
+        plistSet(plist, j, tmp);
+    }
+
+    int pi = i + 1;
+
+    void *tmp = plistGet(plist, pi);
+    plistSet(plist, pi, plistGet(plist, high));
+    plistSet(plist, high, tmp);
+
+    plistQuickSort(plist, low, pi - 1, comparator);
+    plistQuickSort(plist, pi + 1, high, comparator);
+}
+
+Rc plistSort(PList *plist, Comparator comparator)
+{
+    plistQuickSort(plist, 0, plist->length - 1, comparator);
     return RC_OK;
 }

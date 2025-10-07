@@ -34,12 +34,13 @@ void prayRenderShape2D(Entity *entity)
             break;
         case SHAPE_TYPE_RECTANGLE:
             Rectangle rec = {
-                .x = 0,
-                .y = 0,
+                .x = position.x,
+                .y = position.y,
                 .height = shape2D->rectangle.height,
                 .width = shape2D->rectangle.width,
             };
-            DrawRectanglePro(rec, position, rotation, shape2D->color);
+            Vector2 origin = VEC2(shape2D->rectangle.width * 0.5, shape2D->rectangle.height * 0.5);
+            DrawRectanglePro(rec, origin, rotation, shape2D->color);
             break;
     }
 }
