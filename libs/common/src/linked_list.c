@@ -102,11 +102,6 @@ void llistPushFront(LList *llist, LNode *lnode)
 
 void llistPushBack(LList *llist, LNode *lnode)
 {
-    if (llistContainsNode(llist, lnode))
-    {
-        return;
-    }
-
     if (llist->head == nullptr)
     {
         llist->head = lnode;
@@ -119,6 +114,7 @@ void llistPushBack(LList *llist, LNode *lnode)
     tail->next = lnode;
     lnode->prev = tail;
     llist->tail = lnode;
+    lnode->next = nullptr;
     llist->size++;
 }
 

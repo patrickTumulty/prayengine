@@ -174,6 +174,14 @@ void llistPopFrontTillEmpty()
     n = llistPopFront(&list);
     CU_ASSERT_PTR_NULL(n)
     CU_ASSERT_EQUAL(list.size, 0);
+
+    n = llistPopFront(&list);
+    CU_ASSERT_PTR_NULL(n)
+    CU_ASSERT_EQUAL(list.size, 0);
+
+    n = llistPopFront(&list);
+    CU_ASSERT_PTR_NULL(n)
+    CU_ASSERT_EQUAL(list.size, 0);
 }
 
 void llistPopBackTillEmpty()

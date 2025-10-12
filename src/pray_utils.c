@@ -144,7 +144,7 @@ float prayCalcSlope(Vector2 p1, Vector2 p2)
 {
     float deltaX = p2.x - p1.x;
     float deltaY = p2.y - p1.y;
-    return deltaX == 0 ? 1.0f : deltaY / deltaX;
+    return deltaX == INFINITY ? 1.0f : deltaY / deltaX;
 }
 
 void prayDrawPolygon(const Vector2 *points, int pointsCount, Vector2 offset, Color color)
