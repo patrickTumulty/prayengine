@@ -29,6 +29,20 @@ typedef struct
 #define POINT3(X, Y, Z) ((Point3) {.x = (X), .y = (Y), .z = (Z)})
 #define PIONT3_EQ(P1, P2) (((P1).x == (P2).x) && ((P1).y == (P2).y) && ((P1).z == (P2).z))
 
+typedef struct {
+    int min;
+    int max;
+} IntRange;
+
+#define INT_RANGE(MIN, MAX) ((IntRange){.min = (MIN), .max = (MAX)})
+
+typedef struct {
+    float min;
+    float max;
+} FloatRange;
+
+#define FLOAT_RANGE(MIN, MAX) ((FloatRange){.min = (MIN), .max = (MAX)})
+
 typedef enum
 {
     RC_OK = 0,
