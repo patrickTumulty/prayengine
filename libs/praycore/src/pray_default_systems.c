@@ -29,19 +29,19 @@ void prayRenderShape2D(Entity *entity)
 
     switch (shape2D->shapeType)
     {
-        case SHAPE_TYPE_CIRCLE:
-            DrawCircleV(position, shape2D->circle.radius, shape2D->color);
-            break;
-        case SHAPE_TYPE_RECTANGLE:
-            Rectangle rec = {
-                .x = position.x,
-                .y = position.y,
-                .height = shape2D->rectangle.height,
-                .width = shape2D->rectangle.width,
-            };
-            Vector2 origin = VEC2(shape2D->rectangle.width * 0.5, shape2D->rectangle.height * 0.5);
-            DrawRectanglePro(rec, origin, rotation, shape2D->color);
-            break;
+    case SHAPE_TYPE_CIRCLE:
+        DrawCircleV(position, shape2D->circle.radius, shape2D->color);
+        break;
+    case SHAPE_TYPE_RECTANGLE:
+        Rectangle rec = {
+            .x = position.x,
+            .y = position.y,
+            .height = shape2D->rectangle.height,
+            .width = shape2D->rectangle.width,
+        };
+        Vector2 origin = VEC2(shape2D->rectangle.width * 0.5, shape2D->rectangle.height * 0.5);
+        DrawRectanglePro(rec, origin, rotation, shape2D->color);
+        break;
     }
 }
 
@@ -75,7 +75,7 @@ void prayRenderSprite2D(Entity *entity)
 
     DrawTexturePro(sprite2d->texture,
                    sprite2d->source,
-                   (Rectangle) {position.x, position.y, source.width, source.height},
+                   (Rectangle){position.x, position.y, source.width, source.height},
                    sprite2d->origin,
                    rotationDegrees + sprite2d->rotation,
                    WHITE);

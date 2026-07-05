@@ -1,7 +1,6 @@
 
 #include "common_type.h"
 #include "pray_component.h"
-#include "common_hash.h"
 #include "pray_default_components.h"
 
 DEFINE_TYPE(Transform2D);

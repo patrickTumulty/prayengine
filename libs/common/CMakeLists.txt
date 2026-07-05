@@ -26,28 +26,27 @@ add_library(${PROJECT_NAME} STATIC ${SOURCE_FILES})
 target_include_directories(${PROJECT_NAME} PUBLIC include)
 target_link_libraries(${PROJECT_NAME} PRIVATE m)
 
-# Enable testing
-enable_testing()
+if(BUILD_TESTS)
+    add_executable(${PROJECT_NAME}_test
+        tests/main.c
+        tests/linked_list_tests.c
+        tests/array_list_tests.c
+        tests/boolmat_tests.c
+        tests/memory_block_manager_tests.c
+        tests/tmem_tests.c
+        tests/utils_tests.c
+        tests/map_tests.c
+    )
 
-# Find CUnit
-find_package(PkgConfig REQUIRED)
-pkg_check_modules(CUNIT REQUIRED cunit)
+    add_test(NAME ${PROJECT_NAME}_test COMMAND ${PROJECT_NAME}_test)
 
-add_executable(${PROJECT_NAME}_test
-    tests/main.c
-    tests/linked_list_tests.c
-    tests/array_list_tests.c
-    tests/boolmat_tests.c
-    tests/memory_block_manager_tests.c
-    tests/tmem_tests.c
-    tests/utils_tests.c
-    tests/map_tests.c
-)
+    target_include_directories(${PROJECT_NAME}_test PUBLIC
+        ${CUNIT_INCLUDE_DIRS}
+        tests
+    )
 
-target_include_directories(${PROJECT_NAME}_test PUBLIC 
-    ${CUNIT_INCLUDE_DIRS}
-    tests 
-)
-
-target_link_libraries(${PROJECT_NAME}_test PUBLIC common ${CUNIT_LIBRARIES})
-
+    target_link_libraries(${PROJECT_NAME}_test PUBLIC
+        common
+        ${CUNIT_LIBRARIES}
+    )
+endif()

@@ -6,8 +6,10 @@
 #include <CUnit/CUnit.h>
 #include <float.h>
 #include <stdint.h>
+#include <stdio.h>
 
-typedef struct {
+typedef struct
+{
     int i;
     int j;
     int product;
@@ -18,7 +20,7 @@ void commonUtilsStructMatrixAllocateTest(void)
     int height = 10;
     int width = 20;
 
-    TestStruct**mat = (TestStruct**) allocateMatrix(height, width, sizeof(TestStruct));
+    TestStruct **mat = (TestStruct **)allocateMatrix(height, width, sizeof(TestStruct));
     CU_ASSERT_PTR_NOT_NULL_FATAL(mat);
 
     for (int i = 0; i < height; i++)
@@ -43,7 +45,7 @@ void commonUtilsStructMatrixAllocateTest(void)
         }
     }
 
-    tmemfree((void *) mat);
+    tmemfree((void *)mat);
 
     auto stats = tMemGetStats();
     CU_ASSERT_EQUAL(stats.current, 0);
@@ -54,7 +56,11 @@ void commonUtilsMatrixAllocateTest(void)
     int height = 10;
     int width = 20;
 
-    int **mat = (int **) allocateMatrix(height, width, sizeof(int));
+    void *ptr = allocateMatrix(height, width, sizeof(int));
+    printf("%p\n", ptr);
+    int **mat = (int **)ptr;
+    printf("%p\n", mat);
+
     CU_ASSERT_PTR_NOT_NULL_FATAL(mat);
 
     for (int i = 0; i < height; i++)
@@ -73,7 +79,9 @@ void commonUtilsMatrixAllocateTest(void)
         }
     }
 
-    tmemfree((void *) mat);
+    printf("%p\n", ptr);
+
+    tmemfree(ptr);
 
     auto stats = tMemGetStats();
     CU_ASSERT_EQUAL(stats.current, 0);

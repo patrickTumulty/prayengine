@@ -4,7 +4,6 @@
 #include "tmem.h"
 #include <stdio.h>
 
-
 static void initSceneNoOpCallback(SystemsContext *context, void *params)
 {
     // No op
