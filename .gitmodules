@@ -1,0 +1,6 @@
+[submodule "libs/thirdparty/raylib"]
+	path = libs/thirdparty/raylib
+	url = git@github.com:raysan5/raylib.git
+[submodule "libs/thirdparty/SDL_GameControllerDB"]
+	path = libs/thirdparty/SDL_GameControllerDB
+	url = git@github.com:mdqinc/SDL_GameControllerDB.git

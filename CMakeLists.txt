@@ -4,38 +4,18 @@ project(prayengine VERSION 0.1.0 LANGUAGES C)
 
 set(CMAKE_C_STANDARD 23)
 set(CMAKE_C_STANDARD_REQUIRED True) # Optional, but recommended
+if (NOT CMAKE_BUILD_TYPE)
+    set(CMAKE_BUILD_TYPE Debug)
+endif()
+set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
+set(THIRDPARTY_DIR "${CMAKE_SOURCE_DIR}/libs/thirdparty")
+
+add_subdirectory(libs/thirdparty/raylib)
 add_subdirectory(libs/common)
+add_subdirectory(libs/praygcdb)
 add_subdirectory(libs/prayevents)
 add_subdirectory(libs/prayecs)
-
-include(FetchContent)
-
-# FetchContent_Declare(
-# 	box2d
-# 	GIT_REPOSITORY https://github.com/erincatto/box2d.git
-# 	GIT_TAG main
-# 	GIT_SHALLOW TRUE
-# )
-# FetchContent_MakeAvailable(box2d)
-
-find_package(raylib QUIET)
-if (NOT raylib_FOUND)
-    FetchContent_Declare(
-        raylib
-        GIT_REPOSITORY https://github.com/raysan5/raylib.git
-        GIT_TAG 5.5
-        GIT_SHALLOW TRUE
-    )
-    FetchContent_GetProperties(raylib)
-    if (NOT raylib_POPULATED) # Have we downloaded raylib yet?
-        set(FETCHCONTENT_QUIET NO)
-        FetchContent_Populate(raylib)
-        set(BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
-        set(BUILD_GAMES    OFF CACHE BOOL "" FORCE)
-        add_subdirectory(${raylib_SOURCE_DIR} ${raylib_BINARY_DIR})
-    endif()
-endif()
 
 file(GLOB SOURCES
     src/pray_component.c
