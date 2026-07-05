@@ -1,11 +1,14 @@
 
 cmake_minimum_required(VERSION 3.10)
 
-project(prayevents VERSION 0.1.0)
+project(prayevents)
 
 include_directories(include)
 
-file(GLOB SOURCES src/prayevents.c src/praytimer.c)
+file(GLOB SOURCES 
+    src/prayevents.c 
+    src/praytimer.c
+)
 
 add_library(${PROJECT_NAME} ${SOURCES})
 
@@ -13,18 +16,24 @@ target_link_libraries(${PROJECT_NAME} PUBLIC common)
 
 target_include_directories(${PROJECT_NAME} PUBLIC include)
 
-# Find CUnit
-find_package(PkgConfig REQUIRED)
-pkg_check_modules(CUNIT REQUIRED cunit)
 
-add_executable(${PROJECT_NAME}_test
-    tests/main.c
-    tests/prayevents_tests.c 
-)
+if(BUILD_TESTS)
+    add_executable(
+        ${PROJECT_NAME}_test
+        tests/main.c
+        tests/prayevents_tests.c
+    )
+    add_test(NAME ${PROJECT_NAME}_test COMMAND ${PROJECT_NAME}_test)
 
-target_include_directories(${PROJECT_NAME}_test PUBLIC 
-    ${CUNIT_INCLUDE_DIRS}
-    .
-)
+    target_include_directories(
+        ${PROJECT_NAME}_test PUBLIC
+        ${CUNIT_INCLUDE_DIRS}
+        .
+    )
 
-target_link_libraries(${PROJECT_NAME}_test PUBLIC prayevents common ${CUNIT_LIBRARIES})
+    target_link_libraries(${PROJECT_NAME}_test PUBLIC
+        prayevents
+        common
+        ${CUNIT_LIBRARIES}
+    )
+endif()
