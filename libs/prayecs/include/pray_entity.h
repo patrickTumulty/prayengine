@@ -23,7 +23,7 @@ typedef struct
     LNode lnode;
 } Entity;
 
-Entity *prayEntityNew(const u32 *componentIDs, u32 componentIDsCount);
+Entity *prayEntityNew(const u32 componentID, ...);
 Entity *prayEntityFree(Entity *entity);
 void *prayEntityGetComponent(Entity *entity, u32 componentID);
 void prayEntityGetComponents(Entity *entity, ComponentIDRef *refMap, u32 refMapLen);

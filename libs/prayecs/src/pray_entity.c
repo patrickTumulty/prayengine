@@ -15,19 +15,34 @@ typedef struct
 
 static u64 entityCounter = 0;
 
-Entity *prayEntityNew(const u32 *componentIDs, u32 componentIDsCount)
+Entity *prayEntityNew(const u32 componentID, ...)
 {
-    u64 size = sizeof(Entity);
-    for (int i = 0; i < componentIDsCount; i++)
+    if (componentID == 0)
     {
-        u32 componentID = componentIDs[i];
+        return nullptr;
+    }
+
+    u64 size = sizeof(Entity);
+    u32 componentIDsCount = 0;
+
+    va_list l1, l2;
+    va_start(l1, componentID);
+    va_copy(l2, l1);
+
+    va_start(l1, componentID);
+    u32 cid = componentID;
+    do
+    {
+        componentIDsCount++;
         ComponentInitializer compInitializer = {0};
-        if (prayComponentGetInitializer(componentID, &compInitializer) != RC_OK)
+        if (prayComponentGetInitializer(cid, &compInitializer) != RC_OK)
         {
             continue;
         }
         size += compInitializer.size;
-    }
+        cid = va_arg(l1, u32);
+    } while (cid != 0);
+    va_end(l1);
 
     Entity *newEntity = tmemcalloc(1, size);
     if (newEntity == nullptr)
@@ -39,15 +54,16 @@ Entity *prayEntityNew(const u32 *componentIDs, u32 componentIDsCount)
     alistNew(&newEntity->componentLookup, componentIDsCount, sizeof(ComponentPtr));
     llistInitNode(&newEntity->lnode, newEntity);
 
-    u8 *ptr = (u8 *) newEntity;
+    u8 *ptr = (u8 *)newEntity;
     ptr += sizeof(Entity);
 
     int cidx = 0;
-    for (int i = 0; i < componentIDsCount; i++)
+    va_start(l2, componentID);
+    cid = componentID;
+    do
     {
-        u32 componentID = componentIDs[i];
         ComponentInitializer compInitializer = {0};
-        if (prayComponentGetInitializer(componentID, &compInitializer) != RC_OK)
+        if (prayComponentGetInitializer(cid, &compInitializer) != RC_OK)
         {
             continue;
         }
@@ -59,7 +75,9 @@ Entity *prayEntityNew(const u32 *componentIDs, u32 componentIDsCount)
             compInitializer.initialize(ptr);
         }
         ptr += compInitializer.size;
-    }
+        cid = va_arg(l2, u32);
+    } while (cid != 0);
+    va_end(l2);
 
     return newEntity;
 }
@@ -102,7 +120,6 @@ void *prayEntityGetComponent(Entity *entity, u32 componentID)
 
     return nullptr;
 }
-
 
 void prayEntityGetComponents(Entity *entity, ComponentIDRef *refMap, u32 refMapLen)
 {

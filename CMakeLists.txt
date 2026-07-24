@@ -9,6 +9,7 @@ if (NOT CMAKE_BUILD_TYPE)
 endif()
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 set(BUILD_TESTS ON CACHE BOOL "Build tests")
+set(BUILD_EXAMPLES ON CACHE BOOL "Build examples")
 
 set(THIRDPARTY_DIR "${CMAKE_SOURCE_DIR}/libs/thirdparty")
 
@@ -32,11 +33,16 @@ add_subdirectory(libs/prayecs)
 add_subdirectory(libs/praygcdb)
 add_subdirectory(libs/praycore)
 
-add_custom_target(${PROJECT_NAME}
-    DEPENDS
+add_library(${PROJECT_NAME} INTERFACE)
+target_link_libraries(${PROJECT_NAME}
+    INTERFACE
         raylib
         common
         prayecs
         praycore
         praygcdb
 )
+
+if(BUILD_EXAMPLES)
+    add_subdirectory(examples)
+endif()
