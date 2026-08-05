@@ -1,8 +1,10 @@
 
 #include "pray_entity.h"
 #include "array_list.h"
+#include "common_type.h"
 #include "common_types.h"
 #include "linked_list.h"
+#include "logging_facade.h"
 #include "pray_component.h"
 #include "tmem.h"
 #include <stdarg.h>
@@ -15,34 +17,48 @@ typedef struct
 
 static u64 entityCounter = 0;
 
+constexpr u32 MAX_COMPONENT_COUNT = 10;
+
 Entity *prayEntityNew(const u32 componentID, ...)
 {
-    if (componentID == 0)
-    {
-        return nullptr;
-    }
-
-    u64 size = sizeof(Entity);
+    u32 componentIDs[MAX_COMPONENT_COUNT];
     u32 componentIDsCount = 0;
 
-    va_list l1, l2;
-    va_start(l1, componentID);
-    va_copy(l2, l1);
+    u64 size = sizeof(Entity);
+
+    va_list l1;
 
     va_start(l1, componentID);
     u32 cid = componentID;
     do
     {
-        componentIDsCount++;
+        componentIDs[componentIDsCount++] = cid;
+        cid = va_arg(l1, u32);
+        if (componentIDsCount == MAX_COMPONENT_COUNT && cid != 0)
+        {
+            lfLogError("Unable to initialize entity with more than %d components", MAX_COMPONENT_COUNT);
+            return nullptr;
+        }
+    } while (cid != 0);
+    va_end(l1);
+
+    if (componentIDsCount == 0)
+    {
+        lfLogError("No component IDs provided");
+        return nullptr;
+    }
+
+    for (int i = 0; i < componentIDsCount; i++)
+    {
+        cid = componentIDs[i];
         ComponentInitializer compInitializer = {0};
         if (prayComponentGetInitializer(cid, &compInitializer) != RC_OK)
         {
-            continue;
+            lfLogError("Unable to get component initializer for ID %d", cid);
+            return nullptr;
         }
         size += compInitializer.size;
-        cid = va_arg(l1, u32);
-    } while (cid != 0);
-    va_end(l1);
+    }
 
     Entity *newEntity = tmemcalloc(1, size);
     if (newEntity == nullptr)
@@ -58,26 +74,23 @@ Entity *prayEntityNew(const u32 componentID, ...)
     ptr += sizeof(Entity);
 
     int cidx = 0;
-    va_start(l2, componentID);
-    cid = componentID;
-    do
+    for (int i = 0; i < componentIDsCount; i++)
     {
+        cid = componentIDs[i];
         ComponentInitializer compInitializer = {0};
         if (prayComponentGetInitializer(cid, &compInitializer) != RC_OK)
         {
             continue;
         }
         ComponentPtr *cptr = alistGet(&newEntity->componentLookup, cidx++);
-        cptr->componentID = componentID;
+        cptr->componentID = cid;
         cptr->componentPtr = ptr;
         if (compInitializer.initialize != nullptr)
         {
             compInitializer.initialize(ptr);
         }
         ptr += compInitializer.size;
-        cid = va_arg(l2, u32);
-    } while (cid != 0);
-    va_end(l2);
+    }
 
     return newEntity;
 }

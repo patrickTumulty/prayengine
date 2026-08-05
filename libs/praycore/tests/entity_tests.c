@@ -18,19 +18,19 @@ void createEntityTest()
 
     u32 entityIDs[4];
 
-    Entity *entity1 = prayEntityNew(C(typeid(PlayerComponent), typeid(TransformComponent), typeid(HealthComponent)), 3);
+    Entity *entity1 = prayEntityNew(typeid(PlayerComponent), typeid(TransformComponent), typeid(HealthComponent), nullptr);
     entityIDs[0] = entity1->entityId;
     CU_ASSERT_EQUAL(entity1->componentLookup.length, 3);
 
-    Entity *entity2 = prayEntityNew(C(typeid(HealthComponent), typeid(TransformComponent)), 2);
+    Entity *entity2 = prayEntityNew(typeid(HealthComponent), typeid(TransformComponent), nullptr);
     entityIDs[1] = entity2->entityId;
     CU_ASSERT_EQUAL(entity2->componentLookup.length, 2);
 
-    Entity *entity3 = prayEntityNew(C(typeid(TransformComponent)), 1);
+    Entity *entity3 = prayEntityNew(typeid(TransformComponent), nullptr);
     entityIDs[2] = entity3->entityId;
     CU_ASSERT_EQUAL(entity3->componentLookup.length, 1);
 
-    Entity *entity4 = prayEntityNew(C(typeid(WorldComponent), typeid(TransformComponent)), 2);
+    Entity *entity4 = prayEntityNew(typeid(WorldComponent), typeid(TransformComponent), nullptr);
     entityIDs[3] = entity4->entityId;
     CU_ASSERT_EQUAL(entity4->componentLookup.length, 2);
 
@@ -88,7 +88,7 @@ void entityRegistryTest()
     prayEntityRegistryInit();
     registerTestComponents();
 
-    Entity *player = prayEntityNew(C(typeid(PlayerComponent), typeid(TransformComponent), typeid(HealthComponent)), 3);
+    Entity *player = prayEntityNew(typeid(PlayerComponent), typeid(TransformComponent), typeid(HealthComponent), nullptr);
     CU_ASSERT_PTR_NOT_NULL_FATAL(player);
     PlayerComponent *playerComponent = prayEntityGetComponent(player, typeid(PlayerComponent));
     CU_ASSERT_PTR_NOT_NULL_FATAL(playerComponent);
@@ -105,7 +105,7 @@ void entityRegistryTest()
     rc = prayEntityRegister(player);
     CU_ASSERT_EQUAL(rc, RC_BAD_PARAM);
 
-    Entity *enemy = prayEntityNew(C(typeid(EnemyComponent), typeid(TransformComponent), typeid(HealthComponent)), 3);
+    Entity *enemy = prayEntityNew(typeid(EnemyComponent), typeid(TransformComponent), typeid(HealthComponent), nullptr);
     CU_ASSERT_PTR_NOT_NULL_FATAL(enemy);
     EnemyComponent *enemyComponent = prayEntityGetComponent(enemy, typeid(EnemyComponent));
     CU_ASSERT_PTR_NOT_NULL_FATAL(enemyComponent);
@@ -165,7 +165,9 @@ void entityRegistryTest()
 
     LList worldList;
 
-    rc = prayEntityLookupAll(&worldList, C(typeid(TransformComponent), typeid(HealthComponent), typeid(WorldComponent)), 3);
+    rc = prayEntityLookupAll(&worldList,
+                             C(typeid(TransformComponent), typeid(HealthComponent), typeid(WorldComponent)),
+                             3);
     CU_ASSERT_EQUAL(rc, RC_OK);
     CU_ASSERT_EQUAL(worldList.size, 0);
 
@@ -198,7 +200,7 @@ void entityWithComponentAllocations()
     prayEntityRegistryInit();
     registerTestComponents();
 
-    Entity *worldEntity = prayEntityNew(C(typeid(WorldComponent)), 1);
+    Entity *worldEntity = prayEntityNew(typeid(WorldComponent), nullptr);
     CU_ASSERT_PTR_NOT_NULL_FATAL(worldEntity);
     WorldComponent *world = prayEntityGetComponent(worldEntity, typeid(WorldComponent));
     CU_ASSERT_PTR_NOT_NULL_FATAL(world);
@@ -221,7 +223,6 @@ void entityWithComponentAllocations()
     }
 
     CU_ASSERT_PTR_EQUAL(world, world2);
-
 
     prayEntityUnregister(worldEntity);
     prayEntityFree(worldEntity);
