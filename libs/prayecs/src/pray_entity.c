@@ -6,6 +6,7 @@
 #include "linked_list.h"
 #include "logging_facade.h"
 #include "pray_component.h"
+#include "pray_entity_utils.h"
 #include "tmem.h"
 #include <stdarg.h>
 
@@ -17,40 +18,38 @@ typedef struct
 
 static u64 entityCounter = 0;
 
-constexpr u32 MAX_COMPONENT_COUNT = 10;
-
 Entity *prayEntityNew(const u32 componentID, ...)
 {
-    u32 componentIDs[MAX_COMPONENT_COUNT];
-    u32 componentIDsCount = 0;
+    u32 cidArr[MAX_COMPONENT_COUNT];
+    u32 cidArrLen = 0;
+    cidArr[cidArrLen++] = componentID;
 
-    u64 size = sizeof(Entity);
-
-    va_list l1;
-
-    va_start(l1, componentID);
-    u32 cid = componentID;
-    do
+    va_list args;
+    va_start(args, componentID);
+    u32 cidTmp = 0;
+    while ((cidTmp = va_arg(args, u32)) != 0)
     {
-        componentIDs[componentIDsCount++] = cid;
-        cid = va_arg(l1, u32);
-        if (componentIDsCount == MAX_COMPONENT_COUNT && cid != 0)
+        cidArr[cidArrLen++] = cidTmp;
+        if (cidArrLen == MAX_COMPONENT_COUNT && cidTmp != 0)
         {
             lfLogError("Unable to initialize entity with more than %d components", MAX_COMPONENT_COUNT);
             return nullptr;
         }
-    } while (cid != 0);
-    va_end(l1);
+    }
+    va_end(args);
 
-    if (componentIDsCount == 0)
+    u64 size = sizeof(Entity);
+
+    if (cidArrLen == 0)
     {
         lfLogError("No component IDs provided");
         return nullptr;
     }
 
-    for (int i = 0; i < componentIDsCount; i++)
+    u32 cid;
+    for (int i = 0; i < cidArrLen; i++)
     {
-        cid = componentIDs[i];
+        cid = cidArr[i];
         ComponentInitializer compInitializer = {0};
         if (prayComponentGetInitializer(cid, &compInitializer) != RC_OK)
         {
@@ -67,16 +66,16 @@ Entity *prayEntityNew(const u32 componentID, ...)
     }
 
     newEntity->entityId = entityCounter++;
-    alistNew(&newEntity->componentLookup, componentIDsCount, sizeof(ComponentPtr));
+    alistNew(&newEntity->componentLookup, cidArrLen, sizeof(ComponentPtr));
     llistInitNode(&newEntity->lnode, newEntity);
 
     u8 *ptr = (u8 *)newEntity;
     ptr += sizeof(Entity);
 
     int cidx = 0;
-    for (int i = 0; i < componentIDsCount; i++)
+    for (int i = 0; i < cidArrLen; i++)
     {
-        cid = componentIDs[i];
+        cid = cidArr[i];
         ComponentInitializer compInitializer = {0};
         if (prayComponentGetInitializer(cid, &compInitializer) != RC_OK)
         {

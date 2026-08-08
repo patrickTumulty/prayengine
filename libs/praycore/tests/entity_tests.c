@@ -18,7 +18,8 @@ void createEntityTest()
 
     u32 entityIDs[4];
 
-    Entity *entity1 = prayEntityNew(typeid(PlayerComponent), typeid(TransformComponent), typeid(HealthComponent), nullptr);
+    Entity *entity1 =
+        prayEntityNew(typeid(PlayerComponent), typeid(TransformComponent), typeid(HealthComponent), nullptr);
     entityIDs[0] = entity1->entityId;
     CU_ASSERT_EQUAL(entity1->componentLookup.length, 3);
 
@@ -88,7 +89,8 @@ void entityRegistryTest()
     prayEntityRegistryInit();
     registerTestComponents();
 
-    Entity *player = prayEntityNew(typeid(PlayerComponent), typeid(TransformComponent), typeid(HealthComponent), nullptr);
+    Entity *player =
+        prayEntityNew(typeid(PlayerComponent), typeid(TransformComponent), typeid(HealthComponent), nullptr);
     CU_ASSERT_PTR_NOT_NULL_FATAL(player);
     PlayerComponent *playerComponent = prayEntityGetComponent(player, typeid(PlayerComponent));
     CU_ASSERT_PTR_NOT_NULL_FATAL(playerComponent);
@@ -121,7 +123,7 @@ void entityRegistryTest()
 
     LList playerList;
 
-    rc = prayEntityLookupAll(&playerList, C(typeid(PlayerComponent), typeid(HealthComponent)), 2);
+    rc = prayEntityLookupAll(&playerList, typeid(PlayerComponent), typeid(HealthComponent), nullptr);
     CU_ASSERT_EQUAL(rc, RC_OK);
     CU_ASSERT_EQUAL_FATAL(playerList.size, 1);
 
@@ -138,7 +140,7 @@ void entityRegistryTest()
 
     LList enemyList;
 
-    rc = prayEntityLookupAll(&enemyList, C(typeid(EnemyComponent), typeid(HealthComponent)), 2);
+    rc = prayEntityLookupAll(&enemyList, typeid(EnemyComponent), typeid(HealthComponent), nullptr);
     CU_ASSERT_EQUAL(rc, RC_OK);
     CU_ASSERT_EQUAL_FATAL(enemyList.size, 1);
 
@@ -155,23 +157,25 @@ void entityRegistryTest()
 
     LList transportHealthList;
     llistInit(&transportHealthList);
-    rc = prayEntityLookupAll(&transportHealthList, C(typeid(TransformComponent), typeid(HealthComponent)), 2);
+    rc = prayEntityLookupAll(&transportHealthList, typeid(TransformComponent), typeid(HealthComponent), nullptr);
     CU_ASSERT_EQUAL(rc, RC_OK);
     CU_ASSERT_EQUAL(transportHealthList.size, 2);
 
-    Entity *entity = prayEntityLookup(C(typeid(HealthComponent), typeid(PlayerComponent)), 2);
+    Entity *entity = prayEntityLookup(typeid(HealthComponent), typeid(PlayerComponent), nullptr);
     CU_ASSERT_PTR_NOT_NULL_FATAL(entity);
     CU_ASSERT_PTR_EQUAL(entity, playerEntity);
 
     LList worldList;
 
     rc = prayEntityLookupAll(&worldList,
-                             C(typeid(TransformComponent), typeid(HealthComponent), typeid(WorldComponent)),
-                             3);
+                             typeid(TransformComponent),
+                             typeid(HealthComponent),
+                             typeid(WorldComponent),
+                             nullptr);
     CU_ASSERT_EQUAL(rc, RC_OK);
     CU_ASSERT_EQUAL(worldList.size, 0);
 
-    Entity *ent = prayEntityLookup(C(typeid(EnemyComponent), typeid(PlayerComponent)), 2);
+    Entity *ent = prayEntityLookup(typeid(EnemyComponent), typeid(PlayerComponent), nullptr);
     CU_ASSERT_PTR_NULL(ent);
 
     rc = prayEntityUnregister(playerEntity);
@@ -212,7 +216,7 @@ void entityWithComponentAllocations()
 
     prayEntityRegister(worldEntity);
 
-    Entity *worldEntity2 = prayEntityLookup(C(typeid(WorldComponent)), 1);
+    Entity *worldEntity2 = prayEntityLookup(typeid(WorldComponent), nullptr);
     CU_ASSERT_PTR_NOT_NULL_FATAL(worldEntity2);
     WorldComponent *world2 = prayEntityGetComponent(worldEntity2, typeid(WorldComponent));
     CU_ASSERT_PTR_NOT_NULL_FATAL(world2);

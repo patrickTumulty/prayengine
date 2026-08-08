@@ -4,6 +4,7 @@
 #include "linked_list.h"
 #include "pointer_list.h"
 #include "pray_entity.h"
+#include "pray_entity_utils.h"
 #include <stdarg.h>
 #include <stdint.h>
 
@@ -45,7 +46,6 @@ static bool isEntityRegistered(Entity *entity)
     return false;
 }
 
-
 Rc prayEntityRegister(Entity *entity)
 {
     if (isEntityRegistered(entity))
@@ -76,8 +76,26 @@ Rc prayEntityUnregister(Entity *entity)
     return RC_NOT_FOUND;
 }
 
-Entity *prayEntityLookup(const u32 *componentIDs, u32 componentIDsCount)
+Entity *prayEntityLookup(const u32 componentID, ...)
 {
+    u32 cidArr[MAX_COMPONENT_COUNT];
+    u32 cidArrLen = 0;
+    cidArr[cidArrLen++] = componentID;
+
+    va_list args;
+    va_start(args, componentID);
+    u32 cidTmp = 0;
+    while ((cidTmp = va_arg(args, u32)) != 0)
+    {
+        cidArr[cidArrLen++] = cidTmp;
+        if (cidArrLen == MAX_COMPONENT_COUNT && cidTmp != 0)
+        {
+            lfLogError("Unable to initialize entity with more than %d components", MAX_COMPONENT_COUNT);
+            return nullptr;
+        }
+    }
+    va_end(args);
+
     Entity *entity = nullptr;
     bool entityFound = false;
     for (int i = 0; i < entityList.length; i++)
@@ -88,16 +106,16 @@ Entity *prayEntityLookup(const u32 *componentIDs, u32 componentIDsCount)
             continue;
         }
         int matches = 0;
-        for (int j = 0; j < componentIDsCount; j++)
+        for (int j = 0; j < cidArrLen; j++)
         {
-            u32 componentID = componentIDs[j];
+            u32 componentID = cidArr[j];
             void *comp = prayEntityGetComponent(entity, componentID);
             if (comp != nullptr)
             {
                 matches++;
             }
         }
-        if (matches == componentIDsCount)
+        if (matches == cidArrLen)
         {
             entityFound = true;
             goto EXIT;
@@ -109,9 +127,27 @@ EXIT:
     return entityFound ? entity : nullptr;
 }
 
-Rc prayEntityLookupAll(LList *llist, const u32 *componentIDs, u32 componentIDsCount)
+Rc prayEntityLookupAll(LList *llist, ...)
 {
+    u32 cidArr[MAX_COMPONENT_COUNT];
+    u32 cidArrLen = 0;
+
+    va_list args;
+    va_start(args, llist);
+    u32 cidTmp = 0;
+    while ((cidTmp = va_arg(args, u32)) != 0)
+    {
+        cidArr[cidArrLen++] = cidTmp;
+        if (cidArrLen == MAX_COMPONENT_COUNT && cidTmp != 0)
+        {
+            lfLogError("Unable to initialize entity with more than %d components", MAX_COMPONENT_COUNT);
+            return RC_ERROR;
+        }
+    }
+    va_end(args);
+
     llistInit(llist);
+
     for (int i = 0; i < entityList.length; i++)
     {
         Entity *entity = plistGet(&entityList, i);
@@ -121,9 +157,9 @@ Rc prayEntityLookupAll(LList *llist, const u32 *componentIDs, u32 componentIDsCo
         }
 
         int matches = 0;
-        for (int j = 0; j < componentIDsCount; j++)
+        for (int j = 0; j < cidArrLen; j++)
         {
-            u32 componentID = componentIDs[j];
+            u32 componentID = cidArr[j];
             void *comp = prayEntityGetComponent(entity, componentID);
             if (comp != nullptr)
             {
@@ -131,7 +167,7 @@ Rc prayEntityLookupAll(LList *llist, const u32 *componentIDs, u32 componentIDsCo
             }
         }
 
-        if (matches == componentIDsCount)
+        if (matches == cidArrLen)
         {
             entity->lnode.next = nullptr;
             entity->lnode.prev = nullptr;
