@@ -86,10 +86,10 @@ void prayRenderSprite2D(Entity *entity)
     }
 }
 
-static void renderUpdate()
+static void renderSprite2DUpdate()
 {
     LList entities;
-    Rc rc = prayEntityLookupAll(&entities, typeid(Sprite2D) , nullptr);
+    Rc rc = prayEntityLookupAll(&entities, typeid(Sprite2D), typeid(Transform2D), nullptr);
     if (rc != RC_OK)
     {
         return;
@@ -103,16 +103,42 @@ static void renderUpdate()
     }
 }
 
-static void registerSprite2DSystem(SystemsContext *context)
+static void renderShape2DUpdate()
+{
+    LList entities;
+    Rc rc = prayEntityLookupAll(&entities, typeid(Shape2D), typeid(Transform2D), nullptr);
+    if (rc != RC_OK)
+    {
+        return;
+    }
+
+    LNode *node = nullptr;
+    LListForEach(&entities, node)
+    {
+        Entity *entity = LListGetEntry(node, Entity);
+        prayRenderShape2D(entity);
+    }
+}
+
+void prayRegisterSprite2DSystem(SystemsContext *context)
 {
     System sprite2dSystem = {
         .name = "Sprite 2D System",
-        .renderUpdateWorldSpace = renderUpdate,
+        .renderUpdateWorldSpace = renderSprite2DUpdate,
     };
     praySystemsRegister(context, sprite2dSystem);
 }
 
+void prayRegisterShape2DSystem(SystemsContext *context)
+{
+    System shape2dSystem = {
+        .name = "Shape 2D System",
+        .renderUpdateWorldSpace = renderShape2DUpdate,
+    };
+    praySystemsRegister(context, shape2dSystem);
+}
+
 void prayRegisterDefaultSystems(SystemsContext *context)
 {
-    registerSprite2DSystem(context);
+    prayRegisterSprite2DSystem(context);
 }

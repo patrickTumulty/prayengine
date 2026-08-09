@@ -3,13 +3,14 @@ cmake_minimum_required(VERSION 3.10)
 
 project(floating_shapes)
 
-file(GLOB SOURCES
-    src/main.c
-    src/oscillate_system.c
-    src/components.c
-)
+add_executable(${PROJECT_NAME})
 
-add_executable(${PROJECT_NAME} ${SOURCES})
+target_sources(${PROJECT_NAME}
+    PRIVATE
+        src/main.c
+        src/components.c
+        src/floating_object_system.c
+)
 
 target_link_libraries(${PROJECT_NAME} PUBLIC prayengine)
 

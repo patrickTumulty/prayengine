@@ -7,7 +7,7 @@
 #include "pray_entity.h"
 #include "raylib.h"
 
-typedef struct
+typedef struct Transform2D
 {
     Vector2 position;
     float rotation; // Degrees (0.0 to 359.0)
@@ -63,5 +63,4 @@ void prayRenderSprite2D(Entity *entity);
 void prayRenderShape2D(Entity *entity);
 void prayRegisterDefaultComponents();
 
-#endif // P
-// RAY_COMPONENTS_H
+#endif // DEFAULT_PRAY_COMPONENTS_H

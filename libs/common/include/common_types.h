@@ -16,7 +16,7 @@ typedef struct
     int y;
 } Point2;
 
-#define POINT2(X, Y) ((Point2) {.x = (X), .y = (Y)})
+#define POINT2(X, Y) ((Point2){.x = (X), .y = (Y)})
 #define POINT2_EQ(P1, P2) (((P1).x == (P2).x) && ((P1).y == (P2).y))
 
 typedef struct
@@ -26,17 +26,19 @@ typedef struct
     int z;
 } Point3;
 
-#define POINT3(X, Y, Z) ((Point3) {.x = (X), .y = (Y), .z = (Z)})
+#define POINT3(X, Y, Z) ((Point3){.x = (X), .y = (Y), .z = (Z)})
 #define PIONT3_EQ(P1, P2) (((P1).x == (P2).x) && ((P1).y == (P2).y) && ((P1).z == (P2).z))
 
-typedef struct {
+typedef struct
+{
     int min;
     int max;
 } IntRange;
 
 #define INT_RANGE(MIN, MAX) ((IntRange){.min = (MIN), .max = (MAX)})
 
-typedef struct {
+typedef struct
+{
     float min;
     float max;
 } FloatRange;
@@ -56,8 +58,9 @@ typedef enum
     RC_STILL_IN_USE = -8,
 } Rc;
 
-#define RETURN_IF_ERROR(RC) \
-    if (rc != RC_OK) return rc
+#define RETURN_IF_ERROR(RC)                                                                                            \
+    if (rc != RC_OK)                                                                                                   \
+    return rc
 
 typedef uint8_t u8;
 typedef uint16_t u16;

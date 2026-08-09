@@ -4,6 +4,6 @@
 
 #include "pray_system.h"
 
-void registerOscillateSystem(SystemsContext *sysCtx);
+void registerFloatingObjectSystem(SystemsContext *sysCtx);
 
 #endif // OSCILLATE_SYSTEM_H
