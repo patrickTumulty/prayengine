@@ -11,7 +11,7 @@
 #include "pray_system.h"
 #include "raylib.h"
 
-void mainSceneInit(SystemsContext *sysCtx, void *params)
+static void createShape(float x, float y, float phase)
 {
     Entity *entity = prayEntityNew(typeid(Transform2D), typeid(Shape2D), typeid(FloatingObject), nullptr);
 
@@ -21,17 +21,31 @@ void mainSceneInit(SystemsContext *sysCtx, void *params)
     shape->color = RED;
 
     Transform2D *transform = prayEntityGetComponent(entity, typeid(Transform2D));
-    transform->position.x = 100;
-    transform->position.y = 100;
+    transform->position.x = x;
+    transform->position.y = y;
 
     FloatingObject *fobj = prayEntityGetComponent(entity, typeid(FloatingObject));
     fobj->amplitude = 10.0f;
     fobj->frequency = 1;
-    fobj->phase = 0;
+    fobj->phase = phase;
 
     prayEntityRegister(entity);
+}
 
-    registerFloatingObjectSystem(sysCtx);
+void mainSceneInit(SystemsContext *sysCtx, void *params)
+{
+    int x = 100;
+    int y = 500;
+    float phase = 0;
+    float phaseInc = PI / 6.0;
+    for (int i = 0; i < 2; i++)
+    {
+        createShape(x, y, phase);
+        phase += phaseInc;
+        x += 40;
+    }
+
+    // registerFloatingObjectSystem(sysCtx);
     prayRegisterShape2DSystem(sysCtx);
 }
 
