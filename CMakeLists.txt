@@ -9,6 +9,7 @@ if (NOT CMAKE_BUILD_TYPE)
 endif()
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 set(BUILD_TESTS ON CACHE BOOL "Build tests")
+set(BUILD_EXAMPLES ON CACHE BOOL "Build example games")
 
 set(EXTERN_DIR "${CMAKE_CURRENT_SOURCE_DIR}/extern")
 
@@ -34,6 +35,10 @@ add_subdirectory(libs/prayevents)
 add_subdirectory(libs/prayecs)
 add_subdirectory(libs/praygcdb)
 add_subdirectory(libs/praycore)
+
+if(BUILD_EXAMPLES)
+    add_subdirectory(examples)
+endif()
 
 add_custom_target(${PROJECT_NAME}
     DEPENDS
