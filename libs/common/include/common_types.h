@@ -2,6 +2,7 @@
 #ifndef COMMON_TYPES_H
 #define COMMON_TYPES_H
 
+#include "crox_types.h"
 #include <stdint.h>
 
 typedef struct
@@ -43,30 +44,17 @@ typedef struct {
 
 #define FLOAT_RANGE(MIN, MAX) ((FloatRange){.min = (MIN), .max = (MAX)})
 
-typedef enum
-{
-    RC_OK = 0,
-    RC_ERROR = -1,
-    RC_MEM_ALLOC_ERROR = -2,
-    RC_BAD_PARAM = -3,
-    RC_OUT_OF_BOUNDS = -4,
-    RC_NOT_FOUND = -5,
-    RC_NOT_ALLOWED = -6,
-    RC_ALREADY_DONE = -7,
-    RC_STILL_IN_USE = -8,
-} Rc;
+/*
+ * Base integer types and rc_t come from crox. These are the extra return codes
+ * the engine needs. They start well past the crox values so that crox can add
+ * codes without colliding.
+ */
+#define RC_OUT_OF_BOUNDS ((rc_t) 1000)
+#define RC_NOT_FOUND ((rc_t) 1001)
+#define RC_STILL_IN_USE ((rc_t) 1002)
 
 #define RETURN_IF_ERROR(RC) \
-    if (rc != RC_OK) return rc
-
-typedef uint8_t u8;
-typedef uint16_t u16;
-typedef uint32_t u32;
-typedef uint64_t u64;
-typedef int8_t i8;
-typedef int16_t i16;
-typedef int32_t i32;
-typedef int64_t i64;
+    if ((RC) != RC_OK) return (RC)
 
 typedef void (*Consumer)(void *);
 

@@ -1,141 +1,113 @@
 
 #include "pray_entity_registry.h"
 #include "common_types.h"
+#include "greedy_array_list.h"
 #include "linked_list.h"
-#include "pointer_list.h"
 #include "pray_entity.h"
-#include <stdarg.h>
-#include <stdint.h>
 
-static PList entityList;
+static array_list_ptr_t entityList = nullptr; // Unused slots are nullptr
+static array_list_i32_t freeSlots = nullptr;  // Indices of the unused slots in entityList
 
 void prayEntityRegistryInit()
 {
-    plistNew(&entityList, 0);
+    array_list_init_greedy_ptr(&entityList, 0);
+    array_list_init_greedy_i32(&freeSlots, 0);
 }
 
 void prayEntityRegistryDestroy()
 {
-    for (int i = 0; i < entityList.length; i++)
+    for (i32 i = 0; i < array_list_get_length(entityList); i++)
     {
-        Entity *entity = plistGet(&entityList, i);
+        Entity *entity = array_list_get_ptr(entityList, i);
         if (entity == nullptr)
         {
             continue;
         }
         prayEntityFree(entity);
     }
-    plistFree(&entityList);
+    array_list_free(entityList);
+    array_list_free(freeSlots);
+    entityList = nullptr;
+    freeSlots = nullptr;
 }
 
-static bool isEntityRegistered(Entity *entity)
+rc_t prayEntityRegister(Entity *entity)
 {
-    for (int i = 0; i < entityList.length; i++)
+    if (entity == nullptr || entity->registryIndex != ENTITY_NOT_REGISTERED)
     {
-        Entity *e = plistGet(&entityList, i);
-        if (e == nullptr)
-        {
-            continue;
-        }
-        if (e == entity)
-        {
-            return true;
-        }
+        return RC_BAD_INPUT_ARG;
     }
-    return false;
+
+    rc_t rc = RC_OK;
+    i32 index = 0;
+    i32 freeCount = array_list_get_length(freeSlots);
+    if (freeCount > 0)
+    {
+        index = array_list_get_i32(freeSlots, freeCount - 1);
+        rc = array_list_set_ptr(entityList, index, entity);
+        RETURN_IF_ERROR(rc);
+        array_list_resize(freeSlots, freeCount - 1);
+    }
+    else
+    {
+        index = array_list_get_length(entityList);
+        rc = array_list_append_ptr(entityList, entity);
+        RETURN_IF_ERROR(rc);
+    }
+
+    entity->registryIndex = index;
+    return RC_OK;
 }
 
-
-Rc prayEntityRegister(Entity *entity)
+rc_t prayEntityUnregister(Entity *entity)
 {
-    if (isEntityRegistered(entity))
+    if (entity == nullptr || entity->registryIndex == ENTITY_NOT_REGISTERED)
     {
-        return RC_BAD_PARAM;
+        return RC_NOT_FOUND;
     }
-    for (int i = 0; i < entityList.length; i++)
-    {
-        Entity *e = plistGet(&entityList, i);
-        if (e == nullptr)
-        {
-            return plistSet(&entityList, i, entity);
-        }
-    }
-    return plistAppend(&entityList, entity);
+
+    rc_t rc = array_list_append_i32(freeSlots, entity->registryIndex);
+    RETURN_IF_ERROR(rc);
+    array_list_set_ptr(entityList, entity->registryIndex, nullptr);
+    entity->registryIndex = ENTITY_NOT_REGISTERED;
+    return RC_OK;
 }
 
-Rc prayEntityUnregister(Entity *entity)
+Entity *prayEntityLookup(const type_id *componentIDs, u32 componentIDsCount)
 {
-    for (int i = 0; i < entityList.length; i++)
+    for (i32 i = 0; i < array_list_get_length(entityList); i++)
     {
-        Entity *e = plistGet(&entityList, i);
-        if (e == entity)
+        Entity *entity = array_list_get_ptr(entityList, i);
+        if (prayEntityHasComponents(entity, componentIDs, componentIDsCount))
         {
-            return plistSet(&entityList, i, nullptr);
+            return entity;
         }
     }
-    return RC_NOT_FOUND;
+    return nullptr;
 }
 
-Entity *prayEntityLookup(const u32 *componentIDs, u32 componentIDsCount)
+/**
+ * @brief Collect every registered entity that has all of the given components
+ *
+ * Entities are linked through a node stored in the entity itself, so an entity
+ * can only be in one result list at a time: don't look up overlapping sets of
+ * entities while still iterating over an earlier result.
+ *
+ * @param[[out]] llist list of matching entities
+ * @param[[in]] componentIDs component ids
+ * @param[[in]] componentIDsCount component ids count
+ * @return RC_OK if successful
+ */
+rc_t prayEntityLookupAll(llist_t *llist, const type_id *componentIDs, u32 componentIDsCount)
 {
-    Entity *entity = nullptr;
-    bool entityFound = false;
-    for (int i = 0; i < entityList.length; i++)
+    llist_init(llist);
+    for (i32 i = 0; i < array_list_get_length(entityList); i++)
     {
-        entity = plistGet(&entityList, i);
-        if (entity == nullptr)
+        Entity *entity = array_list_get_ptr(entityList, i);
+        if (prayEntityHasComponents(entity, componentIDs, componentIDsCount))
         {
-            continue;
-        }
-        int matches = 0;
-        for (int j = 0; j < componentIDsCount; j++)
-        {
-            u32 componentID = componentIDs[j];
-            void *comp = prayEntityGetComponent(entity, componentID);
-            if (comp != nullptr)
-            {
-                matches++;
-            }
-        }
-        if (matches == componentIDsCount)
-        {
-            entityFound = true;
-            goto EXIT;
-        }
-    }
-
-EXIT:
-
-    return entityFound ? entity : nullptr;
-}
-
-Rc prayEntityLookupAll(LList *llist, const u32 *componentIDs, u32 componentIDsCount)
-{
-    llistInit(llist);
-    for (int i = 0; i < entityList.length; i++)
-    {
-        Entity *entity = plistGet(&entityList, i);
-        if (entity == nullptr)
-        {
-            continue;
-        }
-
-        int matches = 0;
-        for (int j = 0; j < componentIDsCount; j++)
-        {
-            u32 componentID = componentIDs[j];
-            void *comp = prayEntityGetComponent(entity, componentID);
-            if (comp != nullptr)
-            {
-                matches++;
-            }
-        }
-
-        if (matches == componentIDsCount)
-        {
-            entity->lnode.next = nullptr;
-            entity->lnode.prev = nullptr;
-            llistAppend(llist, &entity->lnode);
+            llist_init_node(&entity->lnode, entity);
+            llist_append(llist, &entity->lnode);
         }
     }
     return RC_OK;

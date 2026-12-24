@@ -7,30 +7,34 @@ set(CMAKE_C_STANDARD_REQUIRED True) # Optional, but recommended
 
 set(
     SOURCE_FILES
-    src/linked_list.c
     src/bool_mat.c
     src/common_utils.c
-    src/logging_facade.c
     src/common_future.c
     src/pointer_list.c
     src/tmem.c
-    src/array_list.c
     src/common_hash.c
-    src/common_time.c
     src/memory_block_manager.c
     src/common_random.c
     src/pointer_map.c
+    src/common_type.c
 )
 
 add_library(${PROJECT_NAME} STATIC ${SOURCE_FILES})
 target_include_directories(${PROJECT_NAME} PUBLIC include)
-target_link_libraries(${PROJECT_NAME} PRIVATE m)
+target_link_libraries(${PROJECT_NAME}
+    PUBLIC
+        crox-base
+        crox-data-structures
+        crox-logging
+    PRIVATE
+        m
+)
 
 if(BUILD_TESTS)
     add_executable(${PROJECT_NAME}_test
         tests/main.c
         tests/linked_list_tests.c
-        tests/array_list_tests.c
+        tests/pointer_list_tests.c
         tests/boolmat_tests.c
         tests/memory_block_manager_tests.c
         tests/tmem_tests.c

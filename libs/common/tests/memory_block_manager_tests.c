@@ -19,7 +19,7 @@ static int teardown(void)
 void memoryBlockManagerInitTest(void)
 {
     MemoryBlockManager manager;
-    Rc result = memoryBlockManagerInit(&manager, 256, 5);
+    rc_t result = memoryBlockManagerInit(&manager, 256, 5);
 
     CU_ASSERT_EQUAL(result, RC_OK);
     CU_ASSERT_PTR_NOT_NULL(manager.internal);
@@ -35,7 +35,7 @@ void memoryBlockManagerInitTest(void)
 void memoryBlockManagerInitZeroBlocksTest(void)
 {
     MemoryBlockManager manager;
-    Rc result = memoryBlockManagerInit(&manager, 128, 0);
+    rc_t result = memoryBlockManagerInit(&manager, 128, 0);
 
     CU_ASSERT_EQUAL(result, RC_OK);
     CU_ASSERT_PTR_NOT_NULL(manager.internal);
@@ -51,7 +51,7 @@ void memoryBlockManagerGetPtrTest(void)
 {
     MemoryBlockManager manager;
 
-    Rc result = memoryBlockManagerInit(&manager, 64, 2);
+    rc_t result = memoryBlockManagerInit(&manager, 64, 2);
     CU_ASSERT_EQUAL(result, RC_OK);
 
     void *ptr1 = memoryBlockManagerGetPtr(&manager);
@@ -89,7 +89,7 @@ void memoryBlockManagerGetPtrNullManagerTest(void)
 void memoryBlockManagerReleasePtrTest(void)
 {
     MemoryBlockManager manager;
-    Rc result = memoryBlockManagerInit(&manager, 128, 1);
+    rc_t result = memoryBlockManagerInit(&manager, 128, 1);
     CU_ASSERT_EQUAL(result, RC_OK);
 
     void *ptr = memoryBlockManagerGetPtr(&manager);
@@ -115,14 +115,14 @@ void memoryBlockManagerReleasePtrTest(void)
 void memoryBlockManagerReleasePtrBadParamsTest(void)
 {
     MemoryBlockManager manager;
-    Rc result = memoryBlockManagerInit(&manager, 64, 1);
+    rc_t result = memoryBlockManagerInit(&manager, 64, 1);
     CU_ASSERT_EQUAL(result, RC_OK);
 
     result = memoryBlockManagerReleasePtr(nullptr, nullptr);
-    CU_ASSERT_EQUAL(result, RC_BAD_PARAM);
+    CU_ASSERT_EQUAL(result, RC_BAD_INPUT_ARG);
 
     result = memoryBlockManagerReleasePtr(&manager, nullptr);
-    CU_ASSERT_EQUAL(result, RC_BAD_PARAM);
+    CU_ASSERT_EQUAL(result, RC_BAD_INPUT_ARG);
 
     result = memoryBlockManagerDestroy(&manager, false);
     CU_ASSERT_EQUAL(result, RC_OK);
@@ -134,7 +134,7 @@ void memoryBlockManagerReleasePtrBadParamsTest(void)
 void memoryBlockManagerDestroyTest(void)
 {
     MemoryBlockManager manager;
-    Rc result = memoryBlockManagerInit(&manager, 256, 3);
+    rc_t result = memoryBlockManagerInit(&manager, 256, 3);
     CU_ASSERT_EQUAL(result, RC_OK);
 
     result = memoryBlockManagerDestroy(&manager, false);
@@ -147,14 +147,14 @@ void memoryBlockManagerDestroyTest(void)
 
 void memoryBlockManagerDestroyNullTest(void)
 {
-    Rc result = memoryBlockManagerDestroy(nullptr, false);
-    CU_ASSERT_EQUAL(result, RC_BAD_PARAM);
+    rc_t result = memoryBlockManagerDestroy(nullptr, false);
+    CU_ASSERT_EQUAL(result, RC_BAD_INPUT_ARG);
 }
 
 void memoryBlockManagerDestroyWithActiveBlocksTest(void)
 {
     MemoryBlockManager manager;
-    Rc result = memoryBlockManagerInit(&manager, 128, 2);
+    rc_t result = memoryBlockManagerInit(&manager, 128, 2);
     CU_ASSERT_EQUAL(result, RC_OK);
 
     void *ptr = memoryBlockManagerGetPtr(&manager);
@@ -174,7 +174,7 @@ void memoryBlockManagerDestroyWithActiveBlocksTest(void)
 void memoryBlockManagerMultipleAllocReleaseTest(void)
 {
     MemoryBlockManager manager;
-    Rc result = memoryBlockManagerInit(&manager, 512, 1);
+    rc_t result = memoryBlockManagerInit(&manager, 512, 1);
     CU_ASSERT_EQUAL(result, RC_OK);
 
     void *ptrs[10];

@@ -4,7 +4,7 @@
 
 #include "common_types.h"
 
-Rc prayLoadGameControllerDB();
-Rc prayLoadGameControllerDBFromFile(const char *filepath);
+rc_t prayLoadGameControllerDB();
+rc_t prayLoadGameControllerDBFromFile(const char *filepath);
 
 #endif // PRAYGCDB_H

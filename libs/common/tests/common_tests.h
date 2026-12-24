@@ -5,7 +5,7 @@
 #include <stdbool.h>
 
 void registerLinkedListTests(void);
-void registerArrayListTests(void);
+void registerPointerListTests(void);
 void registerBoolMatTests(void);
 void registerTMemTests(void);
 void registerUtilsTests(void);

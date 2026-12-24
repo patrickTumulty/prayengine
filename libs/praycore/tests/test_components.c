@@ -55,11 +55,11 @@ void registerTestComponents()
 
 void registerComponentTest()
 {
-    Rc rc = registerComponent(PlayerComponent, initPlayer, nullptr);
+    rc_t rc = registerComponent(PlayerComponent, initPlayer, nullptr);
     CU_ASSERT_EQUAL(rc, RC_OK);
 
     rc = registerComponent(PlayerComponent, initPlayer, nullptr);
-    CU_ASSERT_EQUAL(rc, RC_BAD_PARAM);
+    CU_ASSERT_EQUAL(rc, RC_BAD_INPUT_ARG);
 
     rc = registerComponent(TransformComponent, nullptr, nullptr);
     CU_ASSERT_EQUAL(rc, RC_OK);
@@ -73,7 +73,18 @@ void registerComponentTest()
     rc = registerComponent(EnemyComponent, nullptr, nullptr);
     CU_ASSERT_EQUAL(rc, RC_OK);
 
+    // Ids that didn't come from REGISTER_TYPE are rejected
+    rc = prayComponentRegister(TYPE_ID_INVALID, 4, nullptr, nullptr);
+    CU_ASSERT_EQUAL(rc, RC_BAD_INPUT_ARG);
+    rc = prayComponentRegister(typeGetCount() + 1, 4, nullptr, nullptr);
+    CU_ASSERT_EQUAL(rc, RC_BAD_INPUT_ARG);
+
     ComponentInitializer ci = {};
+    rc = prayComponentGetInitializer(TYPE_ID_INVALID, &ci);
+    CU_ASSERT_EQUAL(rc, RC_NOT_FOUND);
+    rc = prayComponentGetInitializer(typeGetCount() + 1, &ci);
+    CU_ASSERT_EQUAL(rc, RC_NOT_FOUND);
+
     rc = prayComponentGetInitializer(typeid(PlayerComponent), &ci);
     CU_ASSERT_EQUAL(rc, RC_OK);
     CU_ASSERT_EQUAL(ci.id, typeid(PlayerComponent));
@@ -116,7 +127,7 @@ void initDeinitComponents()
     registerTestComponents();
 
     ComponentInitializer componentInitializer = {0};
-    Rc rc = prayComponentGetInitializer(typeid(PlayerComponent), &componentInitializer);
+    rc_t rc = prayComponentGetInitializer(typeid(PlayerComponent), &componentInitializer);
     CU_ASSERT_EQUAL_FATAL(rc, RC_OK);
 
     PlayerComponent *playerComponent = tmemcalloc(1, componentInitializer.size);

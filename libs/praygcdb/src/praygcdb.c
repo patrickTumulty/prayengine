@@ -13,7 +13,7 @@
  * @return RC_OK if successful
  *         RC_ERROR if failed to set the mapping
  */
-Rc prayLoadGameControllerDB()
+rc_t prayLoadGameControllerDB()
 {
     return SetGamepadMappings(gamecontroller_db_txt) == 0 ? RC_OK : RC_ERROR;
 }
@@ -27,7 +27,7 @@ Rc prayLoadGameControllerDB()
  *         RC_MEM_ALLOC_ERROR if can't allocate memory
  *         RC_ERROR if failed to set the mapping
  */
-Rc prayLoadGameControllerDBFromFile(const char *filepath)
+rc_t prayLoadGameControllerDBFromFile(const char *filepath)
 {
     char *buffer = nullptr;
     u64 length = 0;
