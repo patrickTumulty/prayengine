@@ -2,6 +2,7 @@
 #include "pray_engine.h"
 #include "logging_facade.h"
 #include "pray_camera.h"
+#include "pray_component.h"
 #include "pray_entity_registry.h"
 #include "pray_globals.h"
 #include "pray_scene.h"
@@ -112,14 +113,19 @@ void prayEngineStop()
 
 void prayEngineInit(char *windowTitle)
 {
+    prayEngineInitWithSize(windowTitle, SCREEN_WIDTH, SCREEN_HEIGHT);
+}
+
+void prayEngineInitWithSize(char *windowTitle, int width, int height)
+{
     prayEntityRegistryInit();
 
-    InitWindow(SCREEN_WIDTH, SCREEN_HEIGHT, windowTitle);
+    InitWindow(width, height, windowTitle);
 
     u32 flags = FLAG_WINDOW_RESIZABLE;
     // flags |= FLAG_WINDOW_MAXIMIZED;
     SetWindowState(flags);
-    SetWindowMinSize(SCREEN_WIDTH, SCREEN_HEIGHT);
+    SetWindowMinSize(width, height);
     // SetExitKey(KEY_NULL);
 
     SetTargetFPS(60);
@@ -128,4 +134,5 @@ void prayEngineInit(char *windowTitle)
 void prayEngineDestroy()
 {
     prayEntityRegistryDestroy();
+    prayComponentDestroy(); // Entities need their component deinitializers, so this goes last
 }

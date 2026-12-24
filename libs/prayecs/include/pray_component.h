@@ -4,7 +4,6 @@
 
 #include "common_type.h"
 #include "common_types.h"
-#include "linked_list.h"
 
 /*
  * Simple macro for inline definition of typeids 
@@ -18,11 +17,10 @@ typedef struct
     u64 size;
     Consumer initialize;
     Consumer deinitialize;
-    LNode lnode;
 } ComponentInitializer;
 
-Rc prayComponentGetInitializer(type_id componentID, ComponentInitializer *componentInitialzer);
-Rc prayComponentRegister(type_id componentID,
+rc_t prayComponentGetInitializer(type_id componentID, ComponentInitializer *componentInitialzer);
+rc_t prayComponentRegister(type_id componentID,
                          u64 componentSize,
                          Consumer initCallback,
                          Consumer deinitCallback);

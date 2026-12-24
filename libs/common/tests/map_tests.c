@@ -2,8 +2,8 @@
 #include "common_hash.h"
 #include "common_tests.h"
 #include "common_types.h"
-#include "pointer_list.h"
 #include "pointer_map.h"
+#include "standard_array_list.h"
 #include "tmem.h"
 #include <CUnit/Basic.h>
 #include <CUnit/CUnit.h>
@@ -52,7 +52,7 @@ void pmapAddingRemoveingElement(void)
     u32 ts2_hash = testStructsHashes[2];
 
     PMap pmap = {0};
-    Rc rc = pmapNew(&pmap);
+    rc_t rc = pmapNew(&pmap);
     CU_ASSERT_EQUAL(rc, RC_OK);
     CU_ASSERT_EQUAL(pmap.size, 0);
 
@@ -102,7 +102,7 @@ void pmapAddingRemoveingDuplicateElement(void)
     u32 ts1_hash = testStructsHashes[1];
 
     PMap pmap = {0};
-    Rc rc = pmapNew(&pmap);
+    rc_t rc = pmapNew(&pmap);
     CU_ASSERT_EQUAL(rc, RC_OK);
     CU_ASSERT_EQUAL(pmap.size, 0);
 
@@ -137,7 +137,7 @@ void pmapAddingRemoveingDuplicateElement(void)
 void pmapResizeTest(void)
 {
     PMap pmap = {0};
-    Rc rc = pmapNew(&pmap);
+    rc_t rc = pmapNew(&pmap);
     CU_ASSERT_EQUAL(rc, RC_OK);
     CU_ASSERT_EQUAL(pmap.size, 0);
 
@@ -177,12 +177,12 @@ u64 getTimestampNanos()
 void pmapPerformanceTest(void)
 {
     PMap pmap = {};
-    Rc rc = pmapNew(&pmap);
+    rc_t rc = pmapNew(&pmap);
     CU_ASSERT_EQUAL(rc, RC_OK);
     CU_ASSERT_EQUAL(pmap.size, 0);
 
-    PList plist = {};
-    rc = plistNew(&plist, 100);
+    array_list_ptr_t plist = nullptr;
+    rc = array_list_init_ptr(&plist, 100);
 
     srand(time(nullptr));
 
@@ -190,7 +190,7 @@ void pmapPerformanceTest(void)
     for (int i = 0; i < 100; i++)
     {
         pmapPut(&pmap, testStructsHashes[i], &testStructs[i]);
-        plistSet(&plist, i, &testStructs[i]);
+        array_list_set_ptr(plist, i, &testStructs[i]);
         queryList[i] = rand() % 100;
     }
 
@@ -216,9 +216,9 @@ void pmapPerformanceTest(void)
     {
         TestStruct *target = &testStructs[queryList[i]];
         TestStruct *s = nullptr;
-        for (int j = 0; j < plist.length; j++)
+        for (int j = 0; j < array_list_get_length(plist); j++)
         {
-            s = plistGet(&plist, j);
+            s = array_list_get_ptr(plist, j);
             if (s->id == target->id)
             {
                 break;
@@ -232,7 +232,7 @@ void pmapPerformanceTest(void)
     printf("Map Time   : %lu ns\n", mapTime);
     printf("Array Time : %lu ns\n", t2 - t1);
 
-    plistFree(&plist);
+    array_list_free(plist);
     pmapFree(&pmap);
 
     auto stats = tMemGetStats();
@@ -243,7 +243,7 @@ void pmapPerformanceTest(void)
 void pmapGetKeysTest(void)
 {
     PMap pmap = {0};
-    Rc rc = pmapNew(&pmap);
+    rc_t rc = pmapNew(&pmap);
     CU_ASSERT_EQUAL(rc, RC_OK);
     CU_ASSERT_EQUAL(pmap.size, 0);
 

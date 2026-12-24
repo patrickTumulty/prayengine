@@ -22,7 +22,7 @@ void hexdump(uint8_t *buf, uint32_t bufLen);
 
 bool inBounds(int v, int min, int max);
 
-const char *rc2str(Rc rc);
+const char *rc2str(rc_t rc);
 
 void *allocateMatrix(int height, int width, int cellSize);
 

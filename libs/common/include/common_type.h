@@ -2,13 +2,18 @@
 #ifndef COMMON_TYPE_H
 #define COMMON_TYPE_H
 
-#include "common_hash.h"
 #include "common_types.h"
-#include <string.h>
 
 #define TYPE_NAME_LEN 50
 
+/*
+ * Type ids are small consecutive integers handed out in registration order,
+ * starting at 1, so they can be used directly as array indices. They are only
+ * meaningful within one run of the program: never write them to disk.
+ */
 typedef u32 type_id;
+
+#define TYPE_ID_INVALID 0
 
 typedef struct type
 {
@@ -16,9 +21,12 @@ typedef struct type
     type_id id;
 } type_t;
 
+type_id typeRegister(type_t *type);
+u32 typeGetCount(void);
+
 #define type(T) (__type_##T)
 #define typeid(T) (type(T).id)
-#define typename(T) ((type(T).name)
+#define typename(T) (type(T).name)
 
 /*
  * Step 1: Use DECLARE_TYPE in header file. 
@@ -40,7 +48,7 @@ typedef struct type
  *
  * DEFINE_TYPE(MyStruct);
  */
-#define DEFINE_TYPE(T) type_t type(T) = {.name = #T, .id = 0};
+#define DEFINE_TYPE(T) type_t type(T) = {.name = #T, .id = TYPE_ID_INVALID};
 
 /*
  * Step 3: Use REGISTER_TYPE in a function that gets called at runtime. 
@@ -50,7 +58,9 @@ typedef struct type
  * int main() {
  *     REGISTER_TYPE(MyStruct);
  * }
+ *
+ * Registering the same type more than once is harmless.
  */
-#define REGISTER_TYPE(T) (type(T).id = hashFNV_1A_32((u8 *) type(T).name, strlen(type(T).name)));
+#define REGISTER_TYPE(T) typeRegister(&type(T))
 
 #endif // COMMON_TYPE_H

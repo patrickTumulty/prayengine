@@ -88,17 +88,17 @@ void prayRenderSprite2D(Entity *entity)
 
 static void renderUpdate()
 {
-    LList entities;
-    Rc rc = prayEntityLookupAll(&entities, C(typeid(Sprite2D)), 1);
+    llist_t entities;
+    rc_t rc = prayEntityLookupAll(&entities, C(typeid(Sprite2D)), 1);
     if (rc != RC_OK)
     {
         return;
     }
 
-    LNode *node = nullptr;
-    LListForEach(&entities, node)
+    lnode_t *node = nullptr;
+    LLIST_FOR_EACH(&entities, node)
     {
-        Entity *entity = LListGetEntry(node, Entity);
+        Entity *entity = LLIST_GET_ENTRY(node, Entity);
         prayRenderSprite2D(entity);
     }
 }

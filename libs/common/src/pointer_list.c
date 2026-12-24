@@ -3,57 +3,9 @@
 #include "array_list.h"
 #include "common_types.h"
 #include "common_utils.h"
-#include "logging_facade.h"
-#include <common_random.h>
+#include "common_random.h"
 #include <stdlib.h>
 
-
-Rc plistNew(PList *plist, int length)
-{
-    return alistNew(plist, length, sizeof(u64));
-}
-
-Rc plistAppend(PList *plist, const void *ptr)
-{
-    u64 temp = (u64) ptr;
-    return alistAppend(plist, &temp);
-}
-
-Rc plistResize(PList *plist, int length)
-{
-    return alistResize(plist, length);
-}
-
-Rc plistClear(PList *plist)
-{
-    return alistClear(plist);
-}
-
-void *plistGet(PList *plist, int index)
-{
-    u64 *ptr = alistGet(plist, index);
-    if (ptr == nullptr)
-    {
-        return nullptr;
-    }
-    return (void *) *ptr;
-}
-
-Rc plistSet(PList *plist, int index, const void *ptr)
-{
-    u64 temp = (u64) ptr;
-    return alistSet(plist, index, &temp);
-}
-
-u32 plistLength(PList *plist)
-{
-    return alistLength(plist);
-}
-
-void plistFree(PList *plist)
-{
-    return alistFree(plist);
-}
 
 /**
  * @brief remove all nullptr elements and resize the array
@@ -61,20 +13,20 @@ void plistFree(PList *plist)
  * @param[[in,out]] plist pointer list 
  * @return RC_OK if successful  
  */
-Rc plistReduce(PList *plist)
+rc_t plistReduce(array_list_ptr_t plist)
 {
-    if (plist->length == 0)
+    if (array_list_get_length(plist) == 0)
     {
         return RC_OK;
     }
     int i = 0;
-    int end = plist->length - 1;
-    while (i < plist->length)
+    int end = array_list_get_length(plist) - 1;
+    while (i < array_list_get_length(plist))
     {
-        void *ptr = plistGet(plist, i);
+        void *ptr = array_list_get_ptr(plist, i);
         if (ptr == nullptr && i < end)
         {
-            plistSet(plist, i, plistGet(plist, end));
+            array_list_set_ptr(plist, i, array_list_get_ptr(plist, end));
             end--;
         }
         else
@@ -82,61 +34,61 @@ Rc plistReduce(PList *plist)
             i++;
         }
     }
-    return plistResize(plist, end + 1);
+    return array_list_resize(plist, end + 1);
 }
 
-Rc plistShuffle(PList *plist)
+rc_t plistShuffle(array_list_ptr_t plist)
 {
-    return plistShuffleRange(plist, 0, plist->length);
+    return plistShuffleRange(plist, 0, array_list_get_length(plist));
 }
 
-Rc plistShuffleRange(PList *plist, int start, int length)
+rc_t plistShuffleRange(array_list_ptr_t plist, int start, int length)
 {
-    length = MIN(length, plist->length - start);
+    length = MIN(length, array_list_get_length(plist) - start);
     for (int i = length - 1; i > 0; i--)
     {
         int idx = randomInt(0, i + 1) + start;
-        void *tmp = plistGet(plist, i + start);
-        plistSet(plist, i + start, plistGet(plist, idx));
-        plistSet(plist, idx, tmp);
+        void *tmp = array_list_get_ptr(plist, i + start);
+        array_list_set_ptr(plist, i + start, array_list_get_ptr(plist, idx));
+        array_list_set_ptr(plist, idx, tmp);
     }
     return RC_OK;
 }
 
-static void plistQuickSort(PList *plist, int low, int high, Comparator comparator)
+static void plistQuickSort(array_list_ptr_t plist, int low, int high, Comparator comparator)
 {
     if (low >= high)
     {
         return;
     }
 
-    void *pivot = plistGet(plist, high);
+    void *pivot = array_list_get_ptr(plist, high);
     int i = low - 1;
 
     for (int j = low; j < high; j++)
     {
-        if (comparator(plistGet(plist, j), pivot) >= 0)
+        if (comparator(array_list_get_ptr(plist, j), pivot) >= 0)
         {
             continue;
         }
         i++;
-        void *tmp = plistGet(plist, i);
-        plistSet(plist, i, plistGet(plist, j));
-        plistSet(plist, j, tmp);
+        void *tmp = array_list_get_ptr(plist, i);
+        array_list_set_ptr(plist, i, array_list_get_ptr(plist, j));
+        array_list_set_ptr(plist, j, tmp);
     }
 
     int pi = i + 1;
 
-    void *tmp = plistGet(plist, pi);
-    plistSet(plist, pi, plistGet(plist, high));
-    plistSet(plist, high, tmp);
+    void *tmp = array_list_get_ptr(plist, pi);
+    array_list_set_ptr(plist, pi, array_list_get_ptr(plist, high));
+    array_list_set_ptr(plist, high, tmp);
 
     plistQuickSort(plist, low, pi - 1, comparator);
     plistQuickSort(plist, pi + 1, high, comparator);
 }
 
-Rc plistSort(PList *plist, Comparator comparator)
+rc_t plistSort(array_list_ptr_t plist, Comparator comparator)
 {
-    plistQuickSort(plist, 0, plist->length - 1, comparator);
+    plistQuickSort(plist, 0, array_list_get_length(plist) - 1, comparator);
     return RC_OK;
 }

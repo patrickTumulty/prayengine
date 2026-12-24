@@ -10,13 +10,13 @@ typedef struct {
     void *internal;
 } PMap;
 
-Rc pmapNew(PMap *pmap);
-Rc pmapPut(PMap *pmap, u32 key, void *value);
+rc_t pmapNew(PMap *pmap);
+rc_t pmapPut(PMap *pmap, u32 key, void *value);
 void *pmapGet(PMap *pmap, u32 key);
 void *pmapRemove(PMap *pmap, u32 key);
 bool pmapContains(PMap *pmap, u32 key);
-Rc pmapClear(PMap *pmap);
-Rc pmapFree(PMap *pmap);
-Rc pmapGetKeys(PMap *pmap, u32 *keysArray, u32 keysArrayLen, u32 *totalKeys);
+rc_t pmapClear(PMap *pmap);
+rc_t pmapFree(PMap *pmap);
+rc_t pmapGetKeys(PMap *pmap, u32 *keysArray, u32 keysArrayLen, u32 *totalKeys);
 
 #endif // POINTER_MAP_H

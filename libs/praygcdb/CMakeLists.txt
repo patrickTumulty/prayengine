@@ -5,7 +5,7 @@ project(praygcdb)
 
 include_directories(src)
 
-set(GCDB_PATH "${THIRDPARTY_DIR}/SDL_GameControllerDB/gamecontrollerdb.txt")
+set(GCDB_PATH "${EXTERN_DIR}/SDL_GameControllerDB/gamecontrollerdb.txt")
 
 execute_process(
     COMMAND python3 ${CMAKE_CURRENT_SOURCE_DIR}/scripts/convert_gcdb.py ${GCDB_PATH} ${CMAKE_CURRENT_SOURCE_DIR}/src

@@ -11,9 +11,9 @@ typedef struct
 
 typedef void(*TimerCallback)(void *data);
 
-Rc prayTimerContextInit(TimerContext *context);
-Rc prayTimerContextDestroy(TimerContext *context);
-Rc prayTimerTick(TimerContext *context);
-Rc prayTimerDelayCallback(TimerContext *context, int delayMS, TimerCallback callback);
+rc_t prayTimerContextInit(TimerContext *context);
+rc_t prayTimerContextDestroy(TimerContext *context);
+rc_t prayTimerTick(TimerContext *context);
+rc_t prayTimerDelayCallback(TimerContext *context, int delayMS, TimerCallback callback);
 
 #endif // PRAYTIMER_H

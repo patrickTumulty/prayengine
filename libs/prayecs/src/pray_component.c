@@ -2,30 +2,29 @@
 #include "pray_component.h"
 #include "common_type.h"
 #include "common_types.h"
-#include "linked_list.h"
-#include "tmem.h"
+#include "greedy_array_list.h"
 
-static LList componentsList;
+/*
+ * Component initializers indexed by type id. Entries whose id is
+ * TYPE_ID_INVALID belong to types that aren't registered as components.
+ */
+static array_list_t components = nullptr;
 
 static ComponentInitializer *findComponentInitializer(type_id componentID)
 {
-    LNode *lnode = nullptr;
-    LListForEach(&componentsList, lnode)
+    if (componentID > INT32_MAX)
     {
-        ComponentInitializer *compInitializer = LListGetEntry(lnode, ComponentInitializer);
-        if (compInitializer == nullptr)
-        {
-            continue;
-        }
-        if (compInitializer->id == componentID)
-        {
-            return compInitializer;
-        }
+        return nullptr;
     }
-    return nullptr;
+    ComponentInitializer *compInitializer = array_list_get_element(components, (i32) componentID);
+    if (compInitializer == nullptr || compInitializer->id == TYPE_ID_INVALID)
+    {
+        return nullptr;
+    }
+    return compInitializer;
 }
 
-Rc prayComponentGetInitializer(type_id componentID, ComponentInitializer *componentInitialzer)
+rc_t prayComponentGetInitializer(type_id componentID, ComponentInitializer *componentInitialzer)
 {
     ComponentInitializer *compInitializer = findComponentInitializer(componentID);
     if (compInitializer == nullptr)
@@ -36,41 +35,62 @@ Rc prayComponentGetInitializer(type_id componentID, ComponentInitializer *compon
     return RC_OK;
 }
 
-Rc prayComponentRegister(type_id componentID,
-                         u64 componentSize,
-                         Consumer initCallback,
-                         Consumer deinitCallback)
+/**
+ * @brief Register a component
+ *
+ * @param[[in]] componentID type id. REGISTER_TYPE must have been called for the type
+ * @param[[in]] componentSize component size in bytes
+ * @param[[in]] initCallback called on each new component (nullable)
+ * @param[[in]] deinitCallback called on each component before it is freed (nullable)
+ * @return RC_OK if successful
+ *         RC_BAD_INPUT_ARG if the type isn't registered, or the component already is
+ *         RC_MEM_ALLOC_ERROR if can't allocate memory
+ */
+rc_t prayComponentRegister(type_id componentID,
+                           u64 componentSize,
+                           Consumer initCallback,
+                           Consumer deinitCallback)
 {
-    ComponentInitializer *compInitializer = findComponentInitializer(componentID);
-    if (compInitializer != nullptr)
+    if (componentID == TYPE_ID_INVALID || componentID > typeGetCount())
     {
-        return RC_BAD_PARAM;
+        return RC_BAD_INPUT_ARG;
     }
 
-    compInitializer = tmemcalloc(1, sizeof(ComponentInitializer));
-    compInitializer->id = componentID;
-    compInitializer->size = componentSize;
-    compInitializer->initialize = initCallback;
-    compInitializer->deinitialize = deinitCallback;
-    llistInitNode(&compInitializer->lnode, compInitializer);
-    llistAppend(&componentsList, &compInitializer->lnode);
+    if (findComponentInitializer(componentID) != nullptr)
+    {
+        return RC_BAD_INPUT_ARG;
+    }
+
+    if (components == nullptr)
+    {
+        rc_t rc = array_list_init_greedy(&components, 0, sizeof(ComponentInitializer));
+        RETURN_IF_ERROR(rc);
+    }
+
+    if (array_list_get_length(components) <= (i32) componentID)
+    {
+        rc_t rc = array_list_resize(components, (i32) componentID + 1);
+        RETURN_IF_ERROR(rc);
+    }
+
+    ComponentInitializer *compInitializer = array_list_get_element(components, (i32) componentID);
+    *compInitializer = (ComponentInitializer) {
+        .id = componentID,
+        .size = componentSize,
+        .initialize = initCallback,
+        .deinitialize = deinitCallback,
+    };
 
     return RC_OK;
 }
 
 void prayComponentInit()
 {
-    llistInit(&componentsList);
+    prayComponentDestroy(); // Start from an empty registry
 }
 
 void prayComponentDestroy()
 {
-    LNode *node = llistPopFront(&componentsList);
-    while (node != nullptr)
-    {
-        ComponentInitializer *compInitializer = LListGetEntry(node, ComponentInitializer);
-        tmemfree(compInitializer);
-        node = llistPopFront(&componentsList);
-    }
+    array_list_free(components);
+    components = nullptr;
 }
-

@@ -10,7 +10,7 @@ endif()
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 set(BUILD_TESTS ON CACHE BOOL "Build tests")
 
-set(THIRDPARTY_DIR "${CMAKE_SOURCE_DIR}/libs/thirdparty")
+set(EXTERN_DIR "${CMAKE_CURRENT_SOURCE_DIR}/extern")
 
 if(CMAKE_BUILD_TYPE STREQUAL "Debug")
     add_compile_definitions(TMEM_TRACK)
@@ -25,7 +25,10 @@ if(BUILD_TESTS)
     enable_testing()
 endif()
 
-add_subdirectory(libs/thirdparty/raylib)
+add_subdirectory(${EXTERN_DIR}/raylib)
+# Only the crox libraries that are linked against get built. This skips crox-ipc,
+# which the engine doesn't use.
+add_subdirectory(${EXTERN_DIR}/crox EXCLUDE_FROM_ALL)
 add_subdirectory(libs/common)
 add_subdirectory(libs/prayevents)
 add_subdirectory(libs/prayecs)

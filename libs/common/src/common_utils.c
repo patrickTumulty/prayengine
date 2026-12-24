@@ -37,19 +37,21 @@ bool inBounds(int v, int min, int max)
     return min <= v && v < max;
 }
 
-const char *rc2str(Rc rc)
+const char *rc2str(rc_t rc)
 {
-    switch (rc)
+    switch ((int) rc)
     {
         case RC_OK: return "OK";
         case RC_ERROR: return "ERROR";
+        case RC_NOT_INITIALIZED: return "NOT_INITIALIZED";
         case RC_MEM_ALLOC_ERROR: return "MEM_ALLOC_ERROR";
-        case RC_BAD_PARAM: return "BAD_PARAM";
+        case RC_BAD_INPUT_ARG: return "BAD_INPUT_ARG";
         case RC_OUT_OF_BOUNDS: return "OUT_OF_BOUNDS";
         case RC_NOT_FOUND: return "NOT_FOUND";
         case RC_NOT_ALLOWED: return "NOT_ALLOWED";
         case RC_ALREADY_DONE: return "ALREADY_DONE";
         case RC_STILL_IN_USE: return "STILL_IN_USE";
+        default: return "UNKNOWN";
     }
 }
 
