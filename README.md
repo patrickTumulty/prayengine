@@ -25,13 +25,21 @@ The tests need [CUnit](https://cunit.sourceforge.net/). Turn them off with `-DBU
 
 If you cloned before the submodules moved to `extern/`, run `git submodule update --init` after pulling.
 
-## Examples
+## Type IDs and Component IDs
 
-The example games are built by default. Turn them off with `-DBUILD_EXAMPLES=OFF`.
-
-| Game | Run | Controls |
+| | Used for | Same on every run |
 | --- | --- | --- |
-| **Tidewisp**: a small light drifts through the deep, always floating or sinking | `build/examples/tidewisp` | Space or click to flip direction |
-| **Sporefall**: burst drifting seed pods before they take root in your garden | `build/examples/sporefall` | Arrows or WASD to move, hold Space to shoot |
+| `typeid(T)` | Identifying a type in saved data. It is a hash of the type's name | Yes |
+| `componentid(T)` | Finding components in entities. It is an array index | No |
 
-`tidewisp` is the simpler one: a single scene with custom components and systems. `sporefall` adds multiple scenes and events.
+To save a component, write its type ID. When loading, call `prayComponentFindByTypeId` to get the current component ID.
+
+## Example
+
+**Flappy Prayer**: flap a pair of praying hands through a chapel at night. Each candle you pass lights up.
+
+```sh
+build/examples/flappy_prayer
+```
+
+Press Space, or click, to flap. The example is built by default. Turn it off with `-DBUILD_EXAMPLES=OFF`.

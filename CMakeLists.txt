@@ -9,7 +9,7 @@ if (NOT CMAKE_BUILD_TYPE)
 endif()
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 set(BUILD_TESTS ON CACHE BOOL "Build tests")
-set(BUILD_EXAMPLES ON CACHE BOOL "Build example games")
+set(BUILD_EXAMPLES ON CACHE BOOL "Build the example game")
 
 set(EXTERN_DIR "${CMAKE_CURRENT_SOURCE_DIR}/extern")
 
