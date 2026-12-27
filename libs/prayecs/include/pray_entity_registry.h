@@ -4,24 +4,52 @@
 
 #include "common_types.h"
 #include "pray_entity.h"
-#include "linked_list.h"
 #include <stdint.h>
 
 void prayEntityRegistryInit();
 void prayEntityRegistryDestroy();
 rc_t prayEntityRegister(Entity *entity);
 rc_t prayEntityUnregister(Entity *entity);
+rc_t prayEntityDestroy(Entity *entity);
+void prayEntityFreeDestroyed();
 
 /*
- * Variadic versions of the functions below. Pass type handles, for example:
+ * Finds the first entity that has all of the given components, for example:
  *
- * llist_t entities;
- * prayEntityLookupAll(&entities, type(Transform2D), type(Sprite2D));
+ * Entity *player = prayEntityLookup(type(Player), type(Transform2D));
  */
 #define prayEntityLookup(...) prayEntityLookupTypes(PRAY_TYPES(__VA_ARGS__))
-#define prayEntityLookupAll(LLIST, ...) prayEntityLookupAllTypes((LLIST), PRAY_TYPES(__VA_ARGS__))
 
 Entity *prayEntityLookupTypes(const type_t *const *types, u32 typesCount);
-rc_t prayEntityLookupAllTypes(llist_t *llist, const type_t *const *types, u32 typesCount);
+
+typedef struct
+{
+    i32 nextIndex;
+    u64 registrationsAtStart;
+} EntityIterator;
+
+EntityIterator prayEntityIteratorNew();
+Entity *prayEntityIteratorNext(EntityIterator *iterator, const type_t *const *types, u32 typesCount);
+
+/*
+ * Loops over every entity that has all of the given components:
+ *
+ * prayForEach(entity, type(Transform2D), type(Sprite2D))
+ * {
+ *     Transform2D *transform = getComponent(entity, Transform2D);
+ * }
+ *
+ * Loops can be nested, and the body can create and destroy entities. Entities
+ * registered during the loop aren't visited, and neither are entities that are
+ * destroyed before the loop gets to them.
+ *
+ * The outer loop runs once. It only holds the iterator, so that break and
+ * continue in the body act on the inner loop.
+ */
+#define prayForEach(ENTITY, ...)                                                                                       \
+    for (EntityIterator prayIterator = prayEntityIteratorNew(), *prayRunOnce = &prayIterator; prayRunOnce != nullptr;  \
+         prayRunOnce = nullptr)                                                                                        \
+        for (Entity *ENTITY = prayEntityIteratorNext(&prayIterator, PRAY_TYPES(__VA_ARGS__)); (ENTITY) != nullptr;     \
+             (ENTITY) = prayEntityIteratorNext(&prayIterator, PRAY_TYPES(__VA_ARGS__)))
 
 #endif

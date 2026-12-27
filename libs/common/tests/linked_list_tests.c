@@ -4,7 +4,6 @@
 #include <CUnit/Basic.h>
 #include <CUnit/CUnit.h>
 
-
 typedef struct
 {
     int num;
@@ -243,7 +242,6 @@ void llistTransferBetweeenQueues()
     CU_ASSERT_PTR_NULL(n0->next);
     CU_ASSERT_PTR_NULL(n0->prev);
 
-
     CU_ASSERT_EQUAL(inList.size, 1);
     lnode_t *n1 = llist_pop_front(&inList);
     CU_ASSERT_PTR_NOT_NULL(n1);
@@ -257,9 +255,9 @@ void llistTransferBetweeenQueues()
 
     lnode_t *lnode = nullptr;
     int inListCount = 0;
-    int inListSize = (int) inList.size;
+    int inListSize = (int)inList.size;
     int outListCount = 0;
-    int outListSize = (int) outList.size;
+    int outListSize = (int)outList.size;
 
     while ((lnode = llist_pop_front(&inList)) != nullptr)
     {

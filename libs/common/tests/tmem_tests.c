@@ -1,13 +1,13 @@
 
 #include "common_tests.h"
-#include "tmem.h"
 #include "common_utils.h"
+#include "tmem.h"
 #include <CUnit/Basic.h>
 #include <CUnit/CUnit.h>
 #include <stdint.h>
 
-
-typedef struct {
+typedef struct
+{
     uint8_t firstByte;
     uint64_t num;
     char str[10];

@@ -7,7 +7,8 @@
 typedef void (*InitSceneCallback)(SystemsContext *systemsContext, void *params);
 typedef void (*SceneCallback)(SystemsContext *systemsContext);
 
-typedef struct {
+typedef struct
+{
     InitSceneCallback init;
     SceneCallback start;
     SceneCallback stop;

@@ -25,7 +25,7 @@ rc_t prayLoadGameControllerDB()
  * @return RC_OK if successful
  *         RC_NOT_FOND if can't open file
  *         RC_MEM_ALLOC_ERROR if can't allocate memory
- *         RC_ERROR if failed to set the mapping
+ *         RC_ERROR if failed to read the file or set the mapping
  */
 rc_t prayLoadGameControllerDBFromFile(const char *filepath)
 {
@@ -48,10 +48,18 @@ rc_t prayLoadGameControllerDBFromFile(const char *filepath)
         return RC_MEM_ALLOC_ERROR;
     }
 
-    fread(buffer, 1, length, f);
+    u64 fileSize = length - 1;
+    bool readFailed = fread(buffer, 1, fileSize, f) != fileSize;
+    fclose(f);
+    if (readFailed)
+    {
+        lfLogError("unable to read file");
+        tmemfree(buffer);
+        return RC_ERROR;
+    }
+
     int rc = SetGamepadMappings(buffer);
     tmemfree(buffer);
-    fclose(f);
 
     return rc == 0 ? RC_OK : RC_ERROR;
 }

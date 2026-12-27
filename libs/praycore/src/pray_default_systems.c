@@ -1,6 +1,5 @@
 
 #include "pray_default_systems.h"
-#include "linked_list.h"
 #include "pray_default_components.h"
 #include "pray_entity.h"
 #include "pray_entity_registry.h"
@@ -88,17 +87,8 @@ void prayRenderSprite2D(Entity *entity)
 
 static void renderUpdate()
 {
-    llist_t entities;
-    rc_t rc = prayEntityLookupAll(&entities, type(Sprite2D));
-    if (rc != RC_OK)
+    prayForEach(entity, type(Sprite2D))
     {
-        return;
-    }
-
-    lnode_t *node = nullptr;
-    LLIST_FOR_EACH(&entities, node)
-    {
-        Entity *entity = LLIST_GET_ENTRY(node, Entity);
         prayRenderSprite2D(entity);
     }
 }

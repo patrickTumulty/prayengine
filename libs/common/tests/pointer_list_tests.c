@@ -231,8 +231,8 @@ void plistLengthTest(void)
 
 int intComparator(void *a, void *b)
 {
-    int *ia = (int *) a;
-    int *ib = (int *) b;
+    int *ia = (int *)a;
+    int *ib = (int *)b;
 
     if (*ia > *ib)
     {

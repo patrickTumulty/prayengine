@@ -97,7 +97,6 @@ void setGetTest(void)
     boolMatSet(boolMat, 5, 5, true);
     CU_ASSERT_EQUAL(boolMatGet(boolMat, 5, 5), true);
 
-
     int counter = 0;
     for (int i = 0; i < boolMat->rows; i++)
     {
@@ -126,7 +125,9 @@ void setGetTest(void)
             bool value = boolMatGet(boolMat, j, i);
             if (value != expected)
             {
-                printf("[i=%2d,j=%2d] value=%5s expected=%5s\n", i, j,
+                printf("[i=%2d,j=%2d] value=%5s expected=%5s\n",
+                       i,
+                       j,
                        value ? "True" : "False",
                        expected ? "True" : "False");
             }

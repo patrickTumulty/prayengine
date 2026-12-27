@@ -22,7 +22,6 @@ typedef struct
     lnode_t node;
 } MemoryBlock;
 
-
 static MemoryBlock *memoryBlockAllocateNewBlock(MemoryBlockManagerInternal *internal)
 {
     void *ptr = tmemcalloc(1, sizeof(MemoryBlock) + internal->blockSize);
@@ -50,8 +49,8 @@ rc_t memoryBlockManagerInit(MemoryBlockManager *manager, u32 blockSize, u32 init
     {
         return RC_MEM_ALLOC_ERROR;
     }
-    internal->activeMemoryBlocks = (llist_t) {};
-    internal->freeMemoryBlocks = (llist_t) {};
+    internal->activeMemoryBlocks = (llist_t){};
+    internal->freeMemoryBlocks = (llist_t){};
     internal->blockSize = blockSize;
     manager->internal = internal;
 

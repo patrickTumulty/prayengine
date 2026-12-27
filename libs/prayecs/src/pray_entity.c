@@ -2,7 +2,6 @@
 #include "pray_entity.h"
 #include "common_types.h"
 #include "common_utils.h"
-#include "linked_list.h"
 #include "logging_facade.h"
 #include "pray_component.h"
 #include "tmem.h"
@@ -49,7 +48,6 @@ Entity *prayEntityNewFromTypes(const type_t *const *types, u32 typesCount)
     newEntity->entityId = entityCounter++;
     newEntity->registryIndex = ENTITY_NOT_REGISTERED;
     newEntity->componentOffsetsLen = offsetsLen;
-    llist_init_node(&newEntity->lnode, newEntity);
 
     // Second pass: place and initialize each component
     for (u32 i = 0; i < typesCount; i++)
@@ -64,11 +62,11 @@ Entity *prayEntityNewFromTypes(const type_t *const *types, u32 typesCount)
         {
             continue; // Listed more than once
         }
-        newEntity->componentOffsets[runtimeID] = (u32) offset;
+        newEntity->componentOffsets[runtimeID] = (u32)offset;
         newEntity->componentCount++;
         if (compInitializer.initialize != nullptr)
         {
-            compInitializer.initialize((u8 *) newEntity + offset);
+            compInitializer.initialize((u8 *)newEntity + offset);
         }
         offset += alignUp(compInitializer.size);
     }
@@ -77,7 +75,8 @@ Entity *prayEntityNewFromTypes(const type_t *const *types, u32 typesCount)
 }
 
 /**
- * @brief Free an entity. If the entity is registered, unregister it first.
+ * @brief Free an entity that isn't registered. Use prayEntityDestroy for
+ * entities that are, or were, in the registry.
  *
  * @param[[in]] entity entity
  * @return nullptr
@@ -113,7 +112,7 @@ void *prayEntityGetComponent(Entity *entity, const type_t *type)
         return nullptr;
     }
     u32 offset = entity->componentOffsets[type->runtimeId];
-    return offset == 0 ? nullptr : (u8 *) entity + offset;
+    return offset == 0 ? nullptr : (u8 *)entity + offset;
 }
 
 /**

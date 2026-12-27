@@ -17,7 +17,8 @@ typedef struct
     Callback renderUpdateScreenSpace;
 } System;
 
-typedef struct {
+typedef struct
+{
     array_list_t systems;
 } SystemsContext;
 
@@ -26,6 +27,7 @@ void praySystemNoop(void);
 SystemsContext *praySystemsContextNew();
 void praySystemsContextInit(SystemsContext *context);
 void praySystemsContextDestroy(SystemsContext *context);
+void praySystemsContextClear(SystemsContext *context);
 void praySystemsContextFree(SystemsContext *context);
 
 rc_t praySystemsRegister(SystemsContext *context, System system);

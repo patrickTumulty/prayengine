@@ -1,9 +1,9 @@
 
+#include "common_tests.h"
 #include <CUnit/Basic.h>
 #include <CUnit/CUnit.h>
 #include <CUnit/TestRun.h>
 #include <stdint.h>
-#include "common_tests.h"
 
 int main()
 {

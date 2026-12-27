@@ -1,17 +1,16 @@
 
 #include "pointer_list.h"
 #include "array_list.h"
+#include "common_random.h"
 #include "common_types.h"
 #include "common_utils.h"
-#include "common_random.h"
 #include <stdlib.h>
-
 
 /**
  * @brief remove all nullptr elements and resize the array
  *
- * @param[[in,out]] plist pointer list 
- * @return RC_OK if successful  
+ * @param[[in,out]] plist pointer list
+ * @return RC_OK if successful
  */
 rc_t plistReduce(array_list_ptr_t plist)
 {

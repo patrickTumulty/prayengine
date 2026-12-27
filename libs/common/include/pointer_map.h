@@ -4,8 +4,8 @@
 
 #include "common_types.h"
 
-
-typedef struct {
+typedef struct
+{
     u32 size;
     void *internal;
 } PMap;

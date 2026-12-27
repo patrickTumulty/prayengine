@@ -41,7 +41,7 @@ typedef struct type
 #define typename(T) (type(T)->name)
 
 /*
- * Step 1: Use DECLARE_TYPE in header file. 
+ * Step 1: Use DECLARE_TYPE in header file.
  *
  * Example: test.h
  *
@@ -62,8 +62,14 @@ typedef struct type
  */
 #define DEFINE_TYPE(T) type_t __type_##T = {.name = #T, .id = TYPE_ID_INVALID};
 
+static inline type_id typeIdFromName(const char *name)
+{
+    return hashFNV_1A_32((const u8 *)name, strlen(name));
+}
+
 /*
- * Step 3: Use REGISTER_TYPE in a function that gets called at runtime. 
+ * Step 3: Use REGISTER_TYPE in a function that gets called at runtime.
+ * Components don't need this step: registerComponent does it for them.
  *
  * Example: main.c
  *
@@ -71,6 +77,6 @@ typedef struct type
  *     REGISTER_TYPE(MyStruct);
  * }
  */
-#define REGISTER_TYPE(T) (type(T)->id = hashFNV_1A_32((const u8 *) type(T)->name, strlen(type(T)->name)))
+#define REGISTER_TYPE(T) (type(T)->id = typeIdFromName(type(T)->name))
 
 #endif // COMMON_TYPE_H

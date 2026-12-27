@@ -17,10 +17,10 @@ rc_t plistShuffleRange(array_list_ptr_t plist, int start, int length);
 /*
  * Simple comparator function pointer
  *  1 - Greater Than
- *  0 - Equal To 
+ *  0 - Equal To
  * -1 - Less Than
  */
-typedef int(*Comparator)(void *p1, void *p2);
+typedef int (*Comparator)(void *p1, void *p2);
 rc_t plistSort(array_list_ptr_t plist, Comparator comparator);
 
 #endif // POINTER_LIST_H

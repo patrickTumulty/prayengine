@@ -21,7 +21,7 @@ typedef struct
     float loadFactor;
 } PMapInternal;
 
-#define getInternal(PMAP) ((PMapInternal *) ((PMAP)->internal))
+#define getInternal(PMAP) ((PMapInternal *)((PMAP)->internal))
 
 static void pmapCalcLoadFactor(PMapInternal *internal)
 {
@@ -33,7 +33,7 @@ static void pmapCalcLoadFactor(PMapInternal *internal)
             count++;
         }
     }
-    internal->loadFactor = (float) count / (float) internal->entriesLen;
+    internal->loadFactor = (float)count / (float)internal->entriesLen;
 }
 
 // static void printEntries(PMapInternal *internal)
@@ -50,7 +50,8 @@ static rc_t findUnsetEntry(PMapInternal *internal, u32 key, PMapEntry **entryOut
 {
     u32 counter = 0;
     u32 insertIndex = key % internal->entriesLen;
-    do {
+    do
+    {
         PMapEntry *entry = &internal->entries[insertIndex];
         if (!entry->isSet)
         {
@@ -124,8 +125,8 @@ static rc_t pmapResize(PMapInternal *internal, u32 increase)
         if (rc != RC_OK)
         {
             /*
-             * Something went wrong. Revert 
-             * the map to the existing state. 
+             * Something went wrong. Revert
+             * the map to the existing state.
              */
             internal->entries = existingEntries;
             internal->entriesLen = existingEntriesLen;
@@ -142,7 +143,8 @@ static PMapEntry *findEntry(PMapInternal *internal, u32 key)
 {
     u32 counter = 0;
     u32 insertIndex = key % internal->entriesLen;
-    do {
+    do
+    {
         PMapEntry *entry = &internal->entries[insertIndex];
         if (entry->isSet && entry->key == key)
         {
@@ -153,7 +155,6 @@ static PMapEntry *findEntry(PMapInternal *internal, u32 key)
     } while (counter < internal->entriesLen);
     return nullptr;
 }
-
 
 rc_t pmapPut(PMap *pmap, u32 key, void *value)
 {

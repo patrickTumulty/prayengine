@@ -20,7 +20,11 @@ typedef struct
 
 static constexpr u32 MEM_BLOCK_MAGIC = 0xDEADCAFE;
 
-#define NULL_ARENA_BLOCK (ArenaBlock){.ptr = nullptr, .size = 0}
+#define NULL_ARENA_BLOCK                                                                                               \
+    (ArenaBlock)                                                                                                       \
+    {                                                                                                                  \
+        .ptr = nullptr, .size = 0                                                                                      \
+    }
 
 void mArenaNew(Arena *arena, u64 size)
 {
@@ -29,33 +33,30 @@ void mArenaNew(Arena *arena, u64 size)
     {
         return;
     }
-    ArenaHeader *header = (ArenaHeader *) arena->data;
+    ArenaHeader *header = (ArenaHeader *)arena->data;
     header->totalSize = size;
     header->availableSize = size;
-    header->nextAvailable = (u64) (arena->data + sizeof(ArenaHeader));
+    header->nextAvailable = (u64)(arena->data + sizeof(ArenaHeader));
 }
-
 
 ArenaBlock mArenaAlloc(Arena *arena, u64 size)
 {
-    ArenaHeader *header = (ArenaHeader *) arena->data;
+    ArenaHeader *header = (ArenaHeader *)arena->data;
 
     if ((header->availableSize - sizeof(MemBlockHeader)) < size)
     {
         return NULL_ARENA_BLOCK;
     }
 
-
-    MemBlockHeader *memBlockHeader = (MemBlockHeader *) header->nextAvailable;
+    MemBlockHeader *memBlockHeader = (MemBlockHeader *)header->nextAvailable;
     memBlockHeader->magic = MEM_BLOCK_MAGIC;
     memBlockHeader->freed = 0;
     memBlockHeader->size = size;
 
-
     u64 blockSize = size + sizeof(MemBlockHeader);
     if (blockSize < header->totalSize)
     {
-        header->nextAvailable = (u64) (((void *) header->nextAvailable) + blockSize);
+        header->nextAvailable = (u64)(((void *)header->nextAvailable) + blockSize);
     }
     else
     {

@@ -10,7 +10,6 @@
 #include <pthread.h>
 #include <stdio.h>
 
-
 typedef struct
 {
     char str[15];
@@ -19,7 +18,6 @@ typedef struct
 
 static TestStruct testStructs[100] = {};
 static u32 testStructsHashes[100] = {};
-
 
 static int setup(void)
 {
@@ -30,7 +28,7 @@ static int setup(void)
         TestStruct *ts = &testStructs[i];
         snprintf(ts->str, sizeof(ts->str), "Struct%d", i);
         ts->id = i;
-        testStructsHashes[i] = hashFNV_1A_32((u8 *) ts->str, strlen(ts->str));
+        testStructsHashes[i] = hashFNV_1A_32((u8 *)ts->str, strlen(ts->str));
     }
 
     return 0;
@@ -171,7 +169,7 @@ u64 getTimestampNanos()
 {
     struct timespec ts;
     timespec_get(&ts, TIME_UTC);
-    return (u64) (ts.tv_sec * 1000000000UL) + ts.tv_nsec;
+    return (u64)(ts.tv_sec * 1000000000UL) + ts.tv_nsec;
 }
 
 void pmapPerformanceTest(void)
@@ -239,7 +237,6 @@ void pmapPerformanceTest(void)
     CU_ASSERT_EQUAL(stats.current, 0);
 }
 
-
 void pmapGetKeysTest(void)
 {
     PMap pmap = {0};
@@ -247,7 +244,7 @@ void pmapGetKeysTest(void)
     CU_ASSERT_EQUAL(rc, RC_OK);
     CU_ASSERT_EQUAL(pmap.size, 0);
 
-    u32 hashes[30] = { 0 };
+    u32 hashes[30] = {0};
 
     for (int i = 0; i < 30; i++)
     {
@@ -259,7 +256,7 @@ void pmapGetKeysTest(void)
         CU_ASSERT_EQUAL_FATAL(pmap.size, i + 1);
     }
 
-    u32 keys[30] = { 0 };
+    u32 keys[30] = {0};
     u32 keysCount = 0;
     rc = pmapGetKeys(&pmap, keys, 30, &keysCount);
     CU_ASSERT_EQUAL(rc, RC_OK);

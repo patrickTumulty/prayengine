@@ -20,7 +20,6 @@ typedef struct
     char character;
 } DataA;
 
-
 typedef struct
 {
     u32 num1;
@@ -114,7 +113,7 @@ static void testMultipleHandlersOnSameEvent(void)
 
     Event *eventA = prayEventsGetEvent(EVENT_A, sizeof(DataA));
     CU_ASSERT_PTR_NOT_NULL_FATAL(eventA);
-    
+
     prayEventsPostEvent(eventA);
 
     CU_ASSERT_EQUAL_FATAL(eventHandlerACount, 1);
@@ -123,7 +122,7 @@ static void testMultipleHandlersOnSameEvent(void)
 
     Event *eventA2 = prayEventsGetEvent(EVENT_A, sizeof(DataA));
     CU_ASSERT_PTR_NOT_NULL_FATAL(eventA2);
-    
+
     prayEventsPostEvent(eventA2);
 
     CU_ASSERT_EQUAL_FATAL(eventHandlerACount, 2);
@@ -144,10 +143,10 @@ static void testEventConsumeStopsHandlerChain(void)
 
     rc_t rc = prayEventsRegisterHandler(EVENT_A, handleEventA);
     CU_ASSERT_EQUAL(rc, RC_OK);
-    
+
     Event *eventA = prayEventsGetEvent(EVENT_A, sizeof(DataA));
     CU_ASSERT_PTR_NOT_NULL_FATAL(eventA);
-    
+
     DataA *dataA = eventA->eventData;
     snprintf(dataA->word, sizeof(dataA->word), "Test");
     dataA->character = 't';
@@ -249,7 +248,7 @@ static void testEventReuseAndMemoryManagement(void)
     Event *eventA1 = prayEventsGetEvent(EVENT_A, sizeof(DataA));
     CU_ASSERT_PTR_NOT_NULL_FATAL(eventA1);
     void *firstEventPtr = eventA1;
-    
+
     prayEventsPostEvent(eventA1);
 
     Event *eventA2 = prayEventsGetEvent(EVENT_A, sizeof(DataA));
@@ -259,7 +258,7 @@ static void testEventReuseAndMemoryManagement(void)
     Event *eventLarger = prayEventsGetEvent(EVENT_A, sizeof(DataA) * 2);
     CU_ASSERT_PTR_NOT_NULL_FATAL(eventLarger);
     CU_ASSERT_TRUE(eventLarger->eventDataLen >= sizeof(DataA) * 2);
-    
+
     prayEventsPostEvent(eventA2);
     prayEventsPostEvent(eventLarger);
 
@@ -281,7 +280,7 @@ static void testPostEventWithNoListeners(void)
 
     Event *eventA = prayEventsGetEvent(EVENT_A, sizeof(DataA));
     CU_ASSERT_PTR_NOT_NULL_FATAL(eventA);
-    
+
     rc_t rc = prayEventsPostEvent(eventA);
     CU_ASSERT_EQUAL(rc, RC_NOT_FOUND);
 
@@ -299,13 +298,13 @@ static void testDuplicateHandlerRegistration(void)
 
     rc_t rc = prayEventsRegisterHandler(EVENT_A, handleEventA);
     CU_ASSERT_EQUAL(rc, RC_OK);
-    
+
     rc = prayEventsRegisterHandler(EVENT_A, handleEventA);
     CU_ASSERT_EQUAL(rc, RC_OK);
 
     Event *eventA = prayEventsGetEvent(EVENT_A, sizeof(DataA));
     CU_ASSERT_PTR_NOT_NULL_FATAL(eventA);
-    
+
     prayEventsPostEvent(eventA);
 
     CU_ASSERT_EQUAL_FATAL(eventHandlerACount, 2);
@@ -323,18 +322,136 @@ static void testInitDestroyMultipleTimes(void)
 
     rc = prayEventsInit();
     CU_ASSERT_EQUAL(rc, RC_ALREADY_DONE);
-    
+
     rc = prayEventsDestroy();
     CU_ASSERT_EQUAL(rc, RC_OK);
 
     rc = prayEventsInit();
     CU_ASSERT_EQUAL(rc, RC_OK);
-    
+
     rc = prayEventsDestroy();
     CU_ASSERT_EQUAL(rc, RC_OK);
 
     auto stats = tMemGetStats();
     CU_ASSERT_EQUAL(stats.current, 0);
+}
+
+static int selfRemovingHandlerCount = 0;
+static int registeringHandlerCount = 0;
+
+static void handleEventAOnce(Event *event)
+{
+    selfRemovingHandlerCount++;
+    CU_ASSERT_EQUAL(prayEventsUnregisterHandler(EVENT_A, handleEventAOnce), RC_OK);
+}
+
+static void handleEventAByRegisteringAnother(Event *event)
+{
+    registeringHandlerCount++;
+    prayEventsRegisterHandler(EVENT_A, handleEventASecond);
+}
+
+static void handleEventAByPostingAgainOnce(Event *event)
+{
+    prayEventsUnregisterHandler(EVENT_A, handleEventAByPostingAgainOnce);
+    prayEventsPostEvent(prayEventsGetEvent(EVENT_A, sizeof(DataA)));
+}
+
+static rc_t postEventA(void)
+{
+    Event *event = prayEventsGetEvent(EVENT_A, sizeof(DataA));
+    CU_ASSERT_PTR_NOT_NULL_FATAL(event);
+    return prayEventsPostEvent(event);
+}
+
+static void testHandlerUnregistersItself(void)
+{
+    clearEventCounters();
+    selfRemovingHandlerCount = 0;
+    prayEventsInit();
+
+    prayEventsRegisterHandler(EVENT_A, handleEventAOnce);
+    prayEventsRegisterHandler(EVENT_A, handleEventA);
+    prayEventsRegisterHandler(EVENT_A, handleEventASecond);
+
+    CU_ASSERT_EQUAL(postEventA(), RC_OK);
+    CU_ASSERT_EQUAL(selfRemovingHandlerCount, 1);
+    CU_ASSERT_EQUAL(eventHandlerACount, 1);
+    CU_ASSERT_EQUAL(secondHandlerCount, 1);
+
+    CU_ASSERT_EQUAL(postEventA(), RC_OK);
+    CU_ASSERT_EQUAL(selfRemovingHandlerCount, 1);
+    CU_ASSERT_EQUAL(eventHandlerACount, 2);
+    CU_ASSERT_EQUAL(secondHandlerCount, 2);
+
+    prayEventsDestroy();
+}
+
+static void testOnlyHandlerUnregistersItself(void)
+{
+    selfRemovingHandlerCount = 0;
+    prayEventsInit();
+
+    prayEventsRegisterHandler(EVENT_A, handleEventAOnce);
+    CU_ASSERT_EQUAL(postEventA(), RC_OK);
+    CU_ASSERT_EQUAL(postEventA(), RC_NOT_FOUND);
+    CU_ASSERT_EQUAL(selfRemovingHandlerCount, 1);
+
+    prayEventsRegisterHandler(EVENT_A, handleEventAOnce);
+    CU_ASSERT_EQUAL(postEventA(), RC_OK);
+    CU_ASSERT_EQUAL(selfRemovingHandlerCount, 2);
+
+    prayEventsDestroy();
+}
+
+static void testUnregisterKeepsHandlerOrder(void)
+{
+    clearEventCounters();
+    prayEventsInit();
+
+    prayEventsRegisterHandler(EVENT_A, handleEventA);
+    prayEventsRegisterHandler(EVENT_A, handleEventASecond);
+    prayEventsRegisterHandler(EVENT_A, handleEventAThird); // Consumes the event
+    prayEventsUnregisterHandler(EVENT_A, handleEventA);
+
+    postEventA();
+    CU_ASSERT_EQUAL(eventHandlerACount, 0);
+    CU_ASSERT_EQUAL(secondHandlerCount, 1);
+    CU_ASSERT_EQUAL(thirdHandlerCount, 1);
+
+    prayEventsDestroy();
+}
+
+static void testHandlerRegisteredDuringEventWaitsForNextEvent(void)
+{
+    clearEventCounters();
+    registeringHandlerCount = 0;
+    prayEventsInit();
+
+    prayEventsRegisterHandler(EVENT_A, handleEventAByRegisteringAnother);
+    postEventA();
+    CU_ASSERT_EQUAL(registeringHandlerCount, 1);
+    CU_ASSERT_EQUAL(secondHandlerCount, 0);
+
+    postEventA();
+    CU_ASSERT_EQUAL(secondHandlerCount, 1);
+
+    prayEventsDestroy();
+}
+
+static void testUnregisterThenPostFromHandler(void)
+{
+    clearEventCounters();
+    prayEventsInit();
+
+    prayEventsRegisterHandler(EVENT_A, handleEventAByPostingAgainOnce);
+    prayEventsRegisterHandler(EVENT_A, handleEventA);
+    prayEventsRegisterHandler(EVENT_A, handleEventASecond);
+    postEventA();
+    CU_ASSERT_EQUAL(eventHandlerACount, 2);
+    CU_ASSERT_EQUAL(secondHandlerCount, 2);
+
+    prayEventsDestroy();
 }
 
 void registerPrayEventsTests()
@@ -348,4 +465,9 @@ void registerPrayEventsTests()
     CU_add_test(suite, "Test Post Event With No Listeners", testPostEventWithNoListeners);
     CU_add_test(suite, "Test Duplicate Handler Registration", testDuplicateHandlerRegistration);
     CU_add_test(suite, "Test Init Destroy Multiple Times", testInitDestroyMultipleTimes);
+    CU_add_test(suite, "Test Handler Unregisters Itself", testHandlerUnregistersItself);
+    CU_add_test(suite, "Test Only Handler Unregisters Itself", testOnlyHandlerUnregistersItself);
+    CU_add_test(suite, "Test Unregister Keeps Handler Order", testUnregisterKeepsHandlerOrder);
+    CU_add_test(suite, "Test Handler Registered During Event Waits", testHandlerRegisteredDuringEventWaitsForNextEvent);
+    CU_add_test(suite, "Test Unregister Then Post From Handler", testUnregisterThenPostFromHandler);
 }

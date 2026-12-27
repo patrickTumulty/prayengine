@@ -68,6 +68,8 @@ static void prayEngineRunScene(Scene *scene)
         praySystemsRunRenderUpdateScreenSpace(&scene->systemsContext);
 
         EndDrawing();
+
+        prayEntityFreeDestroyed();
     }
 
     praySystemsRunStop(&scene->systemsContext);
@@ -77,6 +79,11 @@ static void prayEngineRunScene(Scene *scene)
     scene->callbacks.stop(&scene->systemsContext);
 
     scene->callbacks.destroy(&scene->systemsContext);
+
+    // The init callback registers the systems again if the scene is reloaded
+    praySystemsContextClear(&scene->systemsContext);
+
+    prayEntityFreeDestroyed();
 
     lfLogInfo("*** Exiting scene %s", scene->name);
 }

@@ -74,9 +74,9 @@ void registerComponentTest()
     rc = registerComponent(EnemyComponent, nullptr, nullptr);
     CU_ASSERT_EQUAL(rc, RC_OK);
 
-    // Types need a type id first
-    type_t unregistered = {.name = "Unregistered"};
-    rc = prayComponentRegister(&unregistered, 4, nullptr, nullptr);
+    // The type id is a hash of the name
+    type_t unnamed = {};
+    rc = prayComponentRegister(&unnamed, 4, nullptr, nullptr);
     CU_ASSERT_EQUAL(rc, RC_BAD_INPUT_ARG);
 
     // Two types with the same type id would be mixed up in saved data
@@ -177,14 +177,15 @@ void initDeinitComponents()
 
 void typeIdTest()
 {
+    registerComponent(PlayerComponent, nullptr, nullptr);
+    registerComponent(HealthComponent, nullptr, nullptr);
+
     // Fixed values: if these change, existing save files stop working
     CU_ASSERT_EQUAL(typeid(PlayerComponent), 0xF95D258F);
     CU_ASSERT_EQUAL(typeid(HealthComponent), 0xBDD8D10A);
 
     // Runtime ids follow registration order. Type ids don't
     type_id savedID = typeid(HealthComponent);
-    registerComponent(PlayerComponent, nullptr, nullptr);
-    registerComponent(HealthComponent, nullptr, nullptr);
     CU_ASSERT_EQUAL(type(PlayerComponent)->runtimeId, 1);
     CU_ASSERT_EQUAL(type(HealthComponent)->runtimeId, 2);
     CU_ASSERT_PTR_EQUAL(prayComponentFindByRuntimeId(2), type(HealthComponent));
@@ -201,20 +202,9 @@ void typeIdTest()
     prayComponentDestroy();
 }
 
-static int initTests()
-{
-    REGISTER_TYPE(PlayerComponent);
-    REGISTER_TYPE(TransformComponent);
-    REGISTER_TYPE(HealthComponent);
-    REGISTER_TYPE(WorldComponent);
-    REGISTER_TYPE(EnemyComponent);
-
-    return 0;
-}
-
 void registerComponentsTests()
 {
-    CU_pSuite suite = CU_add_suite("Pray Components Test", initTests, nullptr);
+    CU_pSuite suite = CU_add_suite("Pray Components Test", nullptr, nullptr);
     CU_add_test(suite, "Register Components", registerComponentTest);
     CU_add_test(suite, "Init/Deinit Components", initDeinitComponents);
     CU_add_test(suite, "Type Ids and Runtime Ids", typeIdTest);

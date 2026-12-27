@@ -4,11 +4,13 @@
 
 #include "common_types.h"
 
-typedef struct {
+typedef struct
+{
     u8 *data;
 } Arena;
 
-typedef struct {
+typedef struct
+{
     void *ptr;
     u64 size;
 } ArenaBlock;
