@@ -4,7 +4,8 @@
 
 #include "common_types.h"
 
-typedef struct {
+typedef struct
+{
     void *internal;
 } MemoryBlockManager;
 

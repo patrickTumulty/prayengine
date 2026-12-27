@@ -1,10 +1,9 @@
+#include "pray_engine_tests.h"
+#include "tmem.h"
 #include <CUnit/Basic.h>
 #include <CUnit/CUnit.h>
 #include <CUnit/TestRun.h>
-#include "pray_engine_tests.h"
-#include "tmem.h"
 #include <stdint.h>
-
 
 int main()
 {

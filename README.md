@@ -33,10 +33,20 @@ Engine functions take type handles, written `type(T)`:
 Entity *entity = prayEntityNew(type(Transform2D), type(Sprite2D));
 prayEntityRegister(entity);
 
-llist_t entities;
-prayEntityLookupAll(&entities, type(Transform2D), type(Sprite2D));
+prayForEach(other, type(Transform2D), type(Sprite2D))
+{
+    Transform2D *transform = getComponent(other, Transform2D);
+}
 
-Transform2D *transform = getComponent(entity, Transform2D);
+prayEntityDestroy(entity);
+```
+
+Loops can be nested, and it is safe to create and destroy entities inside them. A destroyed entity is no longer found by lookups, but pointers to it stay valid until the end of the frame.
+
+To make your own component, use `DECLARE_TYPE(T)` in a header and `DEFINE_TYPE(T)` in a source file, then register it at startup with an optional init and deinit function:
+
+```c
+registerComponent(Player, nullptr, nullptr);
 ```
 
 To identify a component in a save file, write `typeid(T)`. It is a hash of the type's name, so it is the same on every run. When loading, `prayComponentFindByTypeId` turns it back into a type handle. Types also have a runtime ID, which the engine uses for fast lookups. It can change between runs, so never save it.

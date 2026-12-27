@@ -1,10 +1,11 @@
 
 #include "common_types.h"
-#include "linked_list.h"
 #include "pray_component.h"
+#include "pray_default_systems.h"
 #include "pray_engine_tests.h"
 #include "pray_entity.h"
 #include "pray_entity_registry.h"
+#include "pray_system.h"
 #include "test_components.h"
 #include "tmem.h"
 #include <CUnit/Basic.h>
@@ -12,6 +13,19 @@
 #include <stddef.h>
 #include <stdint.h>
 #include <stdio.h>
+
+#define countEntities(...) countEntitiesWithTypes(PRAY_TYPES(__VA_ARGS__))
+
+static int countEntitiesWithTypes(const type_t *const *types, u32 typesCount)
+{
+    int count = 0;
+    EntityIterator iterator = prayEntityIteratorNew();
+    while (prayEntityIteratorNext(&iterator, types, typesCount) != nullptr)
+    {
+        count++;
+    }
+    return count;
+}
 
 void createEntityTest()
 {
@@ -121,13 +135,9 @@ void entityRegistryTest()
     rc = prayEntityRegister(enemy);
     CU_ASSERT_EQUAL(rc, RC_OK);
 
-    llist_t playerList;
+    CU_ASSERT_EQUAL_FATAL(countEntities(type(PlayerComponent), type(HealthComponent)), 1);
 
-    rc = prayEntityLookupAll(&playerList, type(PlayerComponent), type(HealthComponent));
-    CU_ASSERT_EQUAL(rc, RC_OK);
-    CU_ASSERT_EQUAL_FATAL(playerList.size, 1);
-
-    Entity *playerEntity = LLIST_GET_ENTRY(playerList.head, Entity);
+    Entity *playerEntity = prayEntityLookup(type(PlayerComponent), type(HealthComponent));
     PlayerComponent *p = prayEntityGetComponent(playerEntity, type(PlayerComponent));
     CU_ASSERT_PTR_NOT_NULL_FATAL(p);
     CU_ASSERT_STRING_EQUAL(p->playerName, "Luke Skywalker");
@@ -138,13 +148,9 @@ void entityRegistryTest()
     CU_ASSERT_EQUAL(phealth->currentHealth, LUKE_typeid(HealthComponent));
     CU_ASSERT_PTR_NOT_NULL_FATAL(prayEntityGetComponent(playerEntity, type(TransformComponent)));
 
-    llist_t enemyList;
+    CU_ASSERT_EQUAL_FATAL(countEntities(type(EnemyComponent), type(HealthComponent)), 1);
 
-    rc = prayEntityLookupAll(&enemyList, type(EnemyComponent), type(HealthComponent));
-    CU_ASSERT_EQUAL(rc, RC_OK);
-    CU_ASSERT_EQUAL_FATAL(enemyList.size, 1);
-
-    Entity *enemyEntity = LLIST_GET_ENTRY(enemyList.head, Entity);
+    Entity *enemyEntity = prayEntityLookup(type(EnemyComponent), type(HealthComponent));
     EnemyComponent *e = prayEntityGetComponent(enemyEntity, type(EnemyComponent));
     CU_ASSERT_PTR_NOT_NULL_FATAL(e);
     CU_ASSERT_STRING_EQUAL(e->enemyName, "Darth Vader");
@@ -155,21 +161,13 @@ void entityRegistryTest()
     CU_ASSERT_EQUAL(ehealth->currentHealth, VADER_typeid(HealthComponent));
     CU_ASSERT_PTR_NOT_NULL_FATAL(prayEntityGetComponent(enemyEntity, type(TransformComponent)));
 
-    llist_t transportHealthList;
-    llist_init(&transportHealthList);
-    rc = prayEntityLookupAll(&transportHealthList, type(TransformComponent), type(HealthComponent));
-    CU_ASSERT_EQUAL(rc, RC_OK);
-    CU_ASSERT_EQUAL(transportHealthList.size, 2);
+    CU_ASSERT_EQUAL(countEntities(type(TransformComponent), type(HealthComponent)), 2);
 
     Entity *entity = prayEntityLookup(type(HealthComponent), type(PlayerComponent));
     CU_ASSERT_PTR_NOT_NULL_FATAL(entity);
     CU_ASSERT_PTR_EQUAL(entity, playerEntity);
 
-    llist_t worldList;
-
-    rc = prayEntityLookupAll(&worldList, type(TransformComponent), type(HealthComponent), type(WorldComponent));
-    CU_ASSERT_EQUAL(rc, RC_OK);
-    CU_ASSERT_EQUAL(worldList.size, 0);
+    CU_ASSERT_EQUAL(countEntities(type(TransformComponent), type(HealthComponent), type(WorldComponent)), 0);
 
     Entity *ent = prayEntityLookup(type(EnemyComponent), type(PlayerComponent));
     CU_ASSERT_PTR_NULL(ent);
@@ -223,7 +221,6 @@ void entityWithComponentAllocations()
     }
 
     CU_ASSERT_PTR_EQUAL(world, world2);
-
 
     prayEntityUnregister(worldEntity);
     prayEntityFree(worldEntity);
@@ -279,8 +276,8 @@ void componentLookupTest()
     prayEntityFree(partial);
 
     // Components are aligned for any type and don't overlap
-    CU_ASSERT_EQUAL((uintptr_t) health % alignof(max_align_t), 0);
-    CU_ASSERT_EQUAL((uintptr_t) world % alignof(max_align_t), 0);
+    CU_ASSERT_EQUAL((uintptr_t)health % alignof(max_align_t), 0);
+    CU_ASSERT_EQUAL((uintptr_t)world % alignof(max_align_t), 0);
     health->currentHealth = UINT32_MAX;
     health->maxHealth = UINT32_MAX;
     CU_ASSERT_EQUAL(world->worldSize, 100);
@@ -314,17 +311,14 @@ void registrySlotReuseTest()
             CU_ASSERT_EQUAL(prayEntityUnregister(entities[i]), RC_NOT_FOUND);
         }
 
-        llist_t found;
-        prayEntityLookupAll(&found, type(HealthComponent));
-        CU_ASSERT_EQUAL(found.size, 25);
+        CU_ASSERT_EQUAL(countEntities(type(HealthComponent)), 25);
 
         for (int i = 0; i < 50; i += 2)
         {
             CU_ASSERT_EQUAL(prayEntityRegister(entities[i]), RC_OK);
             CU_ASSERT_EQUAL(prayEntityRegister(entities[i]), RC_BAD_INPUT_ARG);
         }
-        prayEntityLookupAll(&found, type(HealthComponent));
-        CU_ASSERT_EQUAL(found.size, 50);
+        CU_ASSERT_EQUAL(countEntities(type(HealthComponent)), 50);
     }
 
     prayEntityRegistryDestroy(); // Frees everything still registered
@@ -332,6 +326,168 @@ void registrySlotReuseTest()
 
     auto stats = tMemGetStats();
     CU_ASSERT_EQUAL(stats.current, 0);
+}
+
+static Entity *addHealthEntity(u32 currentHealth)
+{
+    Entity *entity = prayEntityNew(type(HealthComponent));
+    CU_ASSERT_PTR_NOT_NULL_FATAL(entity);
+    getComponent(entity, HealthComponent)->currentHealth = currentHealth;
+    CU_ASSERT_EQUAL(prayEntityRegister(entity), RC_OK);
+    return entity;
+}
+
+static void cleanupAndCheckForLeaks()
+{
+    prayEntityRegistryDestroy();
+    prayComponentDestroy();
+    CU_ASSERT_EQUAL(tMemGetStats().current, 0);
+}
+
+void destroyEntityTest()
+{
+    prayEntityRegistryInit();
+    registerTestComponents();
+
+    Entity *entity = addHealthEntity(5);
+    CU_ASSERT_EQUAL(prayEntityDestroy(nullptr), RC_BAD_INPUT_ARG);
+    CU_ASSERT_EQUAL(prayEntityDestroy(entity), RC_OK);
+    CU_ASSERT_EQUAL(prayEntityDestroy(entity), RC_ALREADY_DONE);
+    CU_ASSERT_EQUAL(prayEntityRegister(entity), RC_BAD_INPUT_ARG);
+    CU_ASSERT_EQUAL(prayEntityUnregister(entity), RC_NOT_FOUND);
+
+    // Not found anymore, but still valid until the end of the frame
+    CU_ASSERT_PTR_NULL(prayEntityLookup(type(HealthComponent)));
+    CU_ASSERT_EQUAL(getComponent(entity, HealthComponent)->currentHealth, 5);
+
+    // An entity that was never registered, and owns memory
+    CU_ASSERT_EQUAL(prayEntityDestroy(prayEntityNew(type(WorldComponent))), RC_OK);
+
+    CU_ASSERT_NOT_EQUAL(tMemGetStats().current, 0);
+    prayEntityFreeDestroyed();
+    CU_ASSERT_EQUAL(tMemGetStats().current, 0);
+    prayEntityFreeDestroyed();
+
+    prayEntityDestroy(addHealthEntity(1)); // Freed along with the registry
+    cleanupAndCheckForLeaks();
+}
+
+void nestedForEachTest()
+{
+    prayEntityRegistryInit();
+    registerTestComponents();
+    for (u32 i = 0; i < 5; i++)
+    {
+        addHealthEntity(i);
+    }
+
+    int pairs = 0;
+    prayForEach(outer, type(HealthComponent))
+    {
+        prayForEach(inner, type(HealthComponent))
+        {
+            pairs++;
+        }
+    }
+    CU_ASSERT_EQUAL(pairs, 25);
+
+    int visited = 0;
+    prayForEach(entity, type(HealthComponent))
+    {
+        u32 health = getComponent(entity, HealthComponent)->currentHealth;
+        if (health == 1)
+        {
+            continue;
+        }
+        if (health == 3)
+        {
+            break;
+        }
+        visited++;
+    }
+    CU_ASSERT_EQUAL(visited, 2);
+
+    cleanupAndCheckForLeaks();
+}
+
+void changeEntitiesDuringForEachTest()
+{
+    prayEntityRegistryInit();
+    registerTestComponents();
+    Entity *entities[10];
+    for (u32 i = 0; i < 10; i++)
+    {
+        entities[i] = addHealthEntity(i);
+    }
+
+    // Each visit destroys the entity and the one after it, and adds a new one.
+    // The new ones land in both reused and new registry slots.
+    int visited = 0;
+    prayForEach(entity, type(HealthComponent))
+    {
+        u32 index = getComponent(entity, HealthComponent)->currentHealth;
+        CU_ASSERT_EQUAL_FATAL(index % 2, 0);
+        prayEntityDestroy(entity);
+        prayEntityDestroy(entities[index + 1]);
+        addHealthEntity(101);
+        addHealthEntity(101);
+        addHealthEntity(101);
+        visited++;
+    }
+    CU_ASSERT_EQUAL(visited, 5);
+    CU_ASSERT_EQUAL(countEntities(type(HealthComponent)), 15);
+
+    prayEntityFreeDestroyed();
+    CU_ASSERT_EQUAL(countEntities(type(HealthComponent)), 15);
+
+    cleanupAndCheckForLeaks();
+}
+
+static int systemUpdateCount = 0;
+
+static void countSystemUpdate()
+{
+    systemUpdateCount++;
+}
+
+void clearSystemsTest()
+{
+    systemUpdateCount = 0;
+    SystemsContext context;
+    praySystemsContextInit(&context);
+
+    for (int load = 1; load <= 3; load++)
+    {
+        praySystemsRegister(&context, (System){.name = "Counter", .gameUpdate = countSystemUpdate});
+        praySystemsRunGameUpdate(&context);
+        CU_ASSERT_EQUAL(systemUpdateCount, load);
+        praySystemsContextClear(&context);
+    }
+    praySystemsRunGameUpdate(&context);
+    CU_ASSERT_EQUAL(systemUpdateCount, 3);
+
+    praySystemsContextDestroy(&context);
+}
+
+void defaultSystemsTest()
+{
+    prayEntityRegistryInit();
+    SystemsContext context;
+    praySystemsContextInit(&context);
+
+    // Runs every callback, so that memory checkers notice any that were never set
+    prayRegisterDefaultSystems(&context);
+    CU_ASSERT_TRUE(array_list_get_length(context.systems) > 0);
+    praySystemsRunInit(&context);
+    praySystemsRunStart(&context);
+    praySystemsRunGameUpdate(&context);
+    praySystemsRunRenderUpdateWorldSpace(&context);
+    praySystemsRunRenderUpdateScreenSpace(&context);
+    praySystemsRunStop(&context);
+    praySystemsRunDestroy(&context);
+
+    praySystemsContextDestroy(&context);
+    prayEntityRegistryDestroy();
 }
 
 void registerEntityTests()
@@ -342,4 +498,9 @@ void registerEntityTests()
     CU_add_test(suite, "Entity with Component Allocations", entityWithComponentAllocations);
     CU_add_test(suite, "Component Lookup", componentLookupTest);
     CU_add_test(suite, "Registry Slot Reuse", registrySlotReuseTest);
+    CU_add_test(suite, "Destroy Entity", destroyEntityTest);
+    CU_add_test(suite, "Nested For Each", nestedForEachTest);
+    CU_add_test(suite, "Change Entities During For Each", changeEntitiesDuringForEachTest);
+    CU_add_test(suite, "Clear Systems", clearSystemsTest);
+    CU_add_test(suite, "Default Systems", defaultSystemsTest);
 }

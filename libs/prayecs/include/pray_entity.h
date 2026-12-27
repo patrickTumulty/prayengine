@@ -3,7 +3,6 @@
 #define ENTITY_H
 
 #include "common_type.h"
-#include "linked_list.h"
 #include "pray_component.h"
 
 typedef struct
@@ -13,8 +12,11 @@ typedef struct
 } ComponentRef;
 
 #define COMPONENT_REF_MAP_LEN(REFMAP) (sizeof(REFMAP) / sizeof(ComponentRef))
-#define COMPONENT_REF(TYPE, PTR) \
-    (ComponentRef) { (TYPE), (void **) (PTR) }
+#define COMPONENT_REF(TYPE, PTR)                                                                                       \
+    (ComponentRef)                                                                                                     \
+    {                                                                                                                  \
+        (TYPE), (void **)(PTR)                                                                                         \
+    }
 
 #define ENTITY_NOT_REGISTERED (-1)
 
@@ -31,8 +33,9 @@ typedef struct
 {
     u32 entityId;
     u32 componentCount;
-    i32 registryIndex; // Managed by the entity registry
-    lnode_t lnode;
+    i32 registryIndex;      // Managed by the entity registry
+    u64 registrationNumber; // Managed by the entity registry
+    bool isDestroyed;       // Set by prayEntityDestroy. The memory is freed at the end of the frame
     u32 componentOffsetsLen;
     u32 componentOffsets[];
 } Entity;
@@ -51,7 +54,8 @@ void *prayEntityGetComponent(Entity *entity, const type_t *type);
 bool prayEntityHasTypes(const Entity *entity, const type_t *const *types, u32 typesCount);
 void prayEntityGetComponents(Entity *entity, ComponentRef *refMap, u32 refMapLen);
 
-#define getComponent(ENTITY, TYPE) ((TYPE *) prayEntityGetComponent((ENTITY), type(TYPE)))
+#define getComponent(ENTITY, TYPE) ((TYPE *)prayEntityGetComponent((ENTITY), type(TYPE)))
+#define getComponentRef(ENTITY, TYPE) (*((TYPE *)prayEntityGetComponent((ENTITY), type(TYPE))))
 #define hasComponent(ENTITY, TYPE) (prayEntityGetComponent((ENTITY), type(TYPE)) != nullptr)
 
 #endif // ENTITY_H

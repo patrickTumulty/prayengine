@@ -9,11 +9,13 @@
 static int setup(void)
 {
     tMemInit();
+    return 0;
 }
 
 static int teardown(void)
 {
     tMemDestroy();
+    return 0;
 }
 
 void memoryBlockManagerInitTest(void)
@@ -126,7 +128,7 @@ void memoryBlockManagerReleasePtrBadParamsTest(void)
 
     result = memoryBlockManagerDestroy(&manager, false);
     CU_ASSERT_EQUAL(result, RC_OK);
-    
+
     auto stats = tMemGetStats();
     CU_ASSERT_EQUAL(stats.current, 0);
 }
@@ -217,7 +219,8 @@ void registerMemoryBlockManagerTests(void)
         nullptr == CU_add_test(pSuite, "Release Ptr Bad Params Test", memoryBlockManagerReleasePtrBadParamsTest) ||
         nullptr == CU_add_test(pSuite, "Destroy Test", memoryBlockManagerDestroyTest) ||
         nullptr == CU_add_test(pSuite, "Destroy Null Test", memoryBlockManagerDestroyNullTest) ||
-        nullptr == CU_add_test(pSuite, "Destroy With Active Blocks Test", memoryBlockManagerDestroyWithActiveBlocksTest) ||
+        nullptr ==
+            CU_add_test(pSuite, "Destroy With Active Blocks Test", memoryBlockManagerDestroyWithActiveBlocksTest) ||
         nullptr == CU_add_test(pSuite, "Multiple Alloc Release Test", memoryBlockManagerMultipleAllocReleaseTest))
     {
         CU_cleanup_registry();

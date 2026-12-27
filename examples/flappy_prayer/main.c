@@ -13,7 +13,6 @@
 #include "common_random.h"
 #include "common_type.h"
 #include "common_utils.h"
-#include "linked_list.h"
 #include "logging_facade.h"
 #include "pray_camera.h"
 #include "pray_default_components.h"
@@ -120,6 +119,7 @@ typedef struct
 } Game;
 
 static Game game = {};
+static Entity *handsEntity = nullptr; // Lives as long as the Hands system
 
 // ---------------------------------------------------------------- Helpers
 
@@ -150,22 +150,15 @@ static void addToWorld(Entity *entity)
     }
 }
 
-static void destroyEntity(Entity *entity)
-{
-    prayEntityUnregister(entity);
-    prayEntityFree(entity);
-}
-
 static Rectangle bannerRectangle(Vector2 position, const Gate *gate)
 {
-    return (Rectangle) {
-        position.x - (GATE_WIDTH * 0.5f), -400, GATE_WIDTH, position.y - (gate->gapHeight * 0.5f) + 400};
+    return (Rectangle){position.x - (GATE_WIDTH * 0.5f), -400, GATE_WIDTH, position.y - (gate->gapHeight * 0.5f) + 400};
 }
 
 static Rectangle candleRectangle(Vector2 position, const Gate *gate)
 {
     float top = position.y + (gate->gapHeight * 0.5f);
-    return (Rectangle) {position.x - (GATE_WIDTH * 0.5f), top, GATE_WIDTH, FLOOR_Y - top};
+    return (Rectangle){position.x - (GATE_WIDTH * 0.5f), top, GATE_WIDTH, FLOOR_Y - top};
 }
 
 static void spawnGate()
@@ -174,8 +167,8 @@ static void spawnGate()
     Entity *entity = prayEntityNew(type(Transform2D), type(Gate));
     addToWorld(entity);
     auto gate = getComponent(entity, Gate);
-    gate->gapHeight = MAX(MIN_GAP, START_GAP - ((float) hour * 12));
-    gate->swayHeight = MIN(45, (float) hour * 15); // Gaps hold still during the first hour
+    gate->gapHeight = MAX(MIN_GAP, START_GAP - ((float)hour * 12));
+    gate->swayHeight = MIN(45, (float)hour * 15); // Gaps hold still during the first hour
     gate->phase = randomFloat(0, 2 * PI);
     float margin = (gate->gapHeight * 0.5f) + gate->swayHeight + 70;
     gate->centerY = randomFloat(margin, FLOOR_Y - margin);
@@ -184,17 +177,13 @@ static void spawnGate()
 
 static void startRun(GameState state)
 {
-    llist_t entities;
-    lnode_t *node = nullptr;
-    prayEntityLookupAll(&entities, type(Transform2D));
-    while ((node = llist_pop_front(&entities)) != nullptr) // Popping makes it safe to destroy the entity
+    prayForEach(entity, type(Gate))
     {
-        destroyEntity(LLIST_GET_ENTRY(node, Entity));
+        prayEntityDestroy(entity);
     }
 
-    Entity *hands = prayEntityNew(type(Transform2D), type(Hands));
-    addToWorld(hands);
-    getComponent(hands, Transform2D)->position = VEC2(HANDS_X, WORLD_HEIGHT * 0.45f);
+    getComponentRef(handsEntity, Hands) = (Hands){};
+    getComponentRef(handsEntity, Transform2D) = (Transform2D){.position = VEC2(HANDS_X, WORLD_HEIGHT * 0.45f)};
 
     game.distance = 0;
     game.nextGateDistance = 120;
@@ -204,13 +193,18 @@ static void startRun(GameState state)
 
 // ---------------------------------------------------------------- Update systems
 
-static void updateGame()
+static void gameSystemStart()
+{
+    startRun(STATE_READY);
+}
+
+static void gameSystemUpdate()
 {
     // Scale the world to fit the window
     Camera2D *camera = prayGetCamera();
     camera->target = VEC2(WORLD_WIDTH * 0.5f, WORLD_HEIGHT * 0.5f);
-    camera->offset = VEC2((float) GetScreenWidth() * 0.5f, (float) GetScreenHeight() * 0.5f);
-    camera->zoom = MIN((float) GetScreenWidth() / WORLD_WIDTH, (float) GetScreenHeight() / WORLD_HEIGHT);
+    camera->offset = VEC2((float)GetScreenWidth() * 0.5f, (float)GetScreenHeight() * 0.5f);
+    camera->zoom = MIN((float)GetScreenWidth() / WORLD_WIDTH, (float)GetScreenHeight() / WORLD_HEIGHT);
 
     game.stateTime += frameTime();
 
@@ -224,11 +218,22 @@ static void updateGame()
     }
 }
 
-static void updateHands()
+static void handsSystemInit()
 {
-    Entity *entity = prayEntityLookup(type(Hands));
-    auto hands = getComponent(entity, Hands);
-    auto transform = getComponent(entity, Transform2D);
+    handsEntity = prayEntityNew(type(Transform2D), type(Hands));
+    addToWorld(handsEntity);
+}
+
+static void handsSystemDestroy()
+{
+    prayEntityDestroy(handsEntity);
+    handsEntity = nullptr;
+}
+
+static void handsSystemUpdate()
+{
+    auto hands = getComponent(handsEntity, Hands);
+    auto transform = getComponent(handsEntity, Transform2D);
     float dt = frameTime();
 
     hands->flapTime = MAX(0, hands->flapTime - dt);
@@ -265,7 +270,7 @@ static void updateHands()
     }
 }
 
-static void updateGates()
+static void gatesSystemUpdate()
 {
     if (game.state != STATE_PLAYING)
     {
@@ -280,15 +285,10 @@ static void updateGates()
         spawnGate();
     }
 
-    Entity *handsEntity = prayEntityLookup(type(Hands));
     Vector2 handsPosition = getComponent(handsEntity, Transform2D)->position;
 
-    llist_t gates;
-    lnode_t *node = nullptr;
-    prayEntityLookupAll(&gates, type(Gate), type(Transform2D));
-    while ((node = llist_pop_front(&gates)) != nullptr)
+    prayForEach(entity, type(Gate), type(Transform2D))
     {
-        Entity *entity = LLIST_GET_ENTRY(node, Entity);
         auto gate = getComponent(entity, Gate);
         auto transform = getComponent(entity, Transform2D);
 
@@ -312,16 +312,16 @@ static void updateGates()
 
         if (transform->position.x < -GATE_WIDTH)
         {
-            destroyEntity(entity);
+            prayEntityDestroy(entity);
         }
     }
 }
 
 // ---------------------------------------------------------------- Drawing
 
-static void drawChapel()
+static void chapelSystemRender()
 {
-    DrawRectangleGradientV(0, 0, (int) WORLD_WIDTH, (int) FLOOR_Y, WALL_TOP, WALL_BOTTOM);
+    DrawRectangleGradientV(0, 0, (int)WORLD_WIDTH, (int)FLOOR_Y, WALL_TOP, WALL_BOTTOM);
 
     // Pointed windows, scrolling slower than the candles
     Color glass = HOURS[(game.score / CANDLES_PER_HOUR) % HOURS_COUNT].glass;
@@ -329,28 +329,24 @@ static void drawChapel()
     float scroll = fmodf(game.distance * 0.35f, spacing);
     for (int i = 0; i < 4; i++)
     {
-        float x = 100 + ((float) i * spacing) - scroll;
+        float x = 100 + ((float)i * spacing) - scroll;
         DrawCircleSector(VEC2(x - 48, 260), 104, -62.5f, 0, 24, STONE);
         DrawCircleSector(VEC2(x + 48, 260), 104, 180, 242.5f, 24, STONE);
-        DrawRectangleRec((Rectangle) {x - 56, 260, 112, 250}, STONE);
+        DrawRectangleRec((Rectangle){x - 56, 260, 112, 250}, STONE);
         DrawTriangle(VEC2(x, 180), VEC2(x - 44, 262), VEC2(x + 44, 262), Fade(glass, 0.75f));
         for (int row = 0; row < 4; row++)
         {
-            float y = 266 + ((float) row * 59);
-            DrawRectangleRec((Rectangle) {x - 44, y, 42, 55}, Fade(glass, (row & 1) ? 0.45f : 0.65f));
-            DrawRectangleRec((Rectangle) {x + 2, y, 42, 55}, Fade(glass, (row & 1) ? 0.65f : 0.45f));
+            float y = 266 + ((float)row * 59);
+            DrawRectangleRec((Rectangle){x - 44, y, 42, 55}, Fade(glass, (row & 1) ? 0.45f : 0.65f));
+            DrawRectangleRec((Rectangle){x + 2, y, 42, 55}, Fade(glass, (row & 1) ? 0.65f : 0.45f));
         }
     }
 }
 
-static void drawGates()
+static void gatesSystemRender()
 {
-    llist_t gates;
-    lnode_t *node = nullptr;
-    prayEntityLookupAll(&gates, type(Gate));
-    LLIST_FOR_EACH(&gates, node)
+    prayForEach(entity, type(Gate))
     {
-        Entity *entity = LLIST_GET_ENTRY(node, Entity);
         auto gate = getComponent(entity, Gate);
         Vector2 position = getComponent(entity, Transform2D)->position;
 
@@ -359,30 +355,30 @@ static void drawGates()
         float left = banner.x;
         float right = banner.x + banner.width;
         float bottom = banner.y + banner.height;
-        DrawRectangleRec((Rectangle) {left, banner.y, banner.width, banner.height - 22}, BANNER);
+        DrawRectangleRec((Rectangle){left, banner.y, banner.width, banner.height - 22}, BANNER);
         DrawTriangle(VEC2(left, bottom - 22), VEC2(left, bottom), VEC2(position.x, bottom - 22), BANNER);
         DrawTriangle(VEC2(position.x, bottom - 22), VEC2(right, bottom), VEC2(right, bottom - 22), BANNER);
-        DrawRectangleRec((Rectangle) {left + 6, banner.y, 3, banner.height - 26}, GILT);
-        DrawRectangleRec((Rectangle) {right - 9, banner.y, 3, banner.height - 26}, GILT);
+        DrawRectangleRec((Rectangle){left + 6, banner.y, 3, banner.height - 26}, GILT);
+        DrawRectangleRec((Rectangle){right - 9, banner.y, 3, banner.height - 26}, GILT);
         DrawPoly(VEC2(position.x, bottom - 52), 4, 13, 45, GILT);
         DrawPoly(VEC2(position.x, bottom - 52), 4, 7, 45, BANNER);
 
         // Candle with wax running down the side
         Rectangle candle = candleRectangle(position, gate);
         DrawRectangleRec(candle, WAX);
-        DrawRectangleRec((Rectangle) {right - 16, candle.y, 16, candle.height}, WAX_SHADE);
+        DrawRectangleRec((Rectangle){right - 16, candle.y, 16, candle.height}, WAX_SHADE);
         for (int i = 0; i < 3; i++)
         {
-            float x = left + 10 + ((float) i * 21);
-            float length = 16 + (float) ((i * 17) % 23);
+            float x = left + 10 + ((float)i * 21);
+            float length = 16 + (float)((i * 17) % 23);
             DrawLineEx(VEC2(x, candle.y + 4), VEC2(x, candle.y + length), 9, WAX_SHADE);
             DrawCircleV(VEC2(x, candle.y + length), 5.5f, WAX_SHADE);
         }
-        DrawRectangleRec((Rectangle) {left - 8, FLOOR_Y - 16, GATE_WIDTH + 16, 16}, GILT);
+        DrawRectangleRec((Rectangle){left - 8, FLOOR_Y - 16, GATE_WIDTH + 16, 16}, GILT);
         DrawLineEx(VEC2(position.x, candle.y), VEC2(position.x, candle.y - 9), 3, INK);
         if (gate->isLit)
         {
-            float flicker = 2 * sinf((float) GetTime() * 14);
+            float flicker = 2 * sinf((float)GetTime() * 14);
             Vector2 flame = VEC2(position.x, candle.y - 14);
             DrawCircleV(flame, 34 + flicker, Fade(GILT, 0.2f));
             DrawTriangle(VEC2(flame.x, flame.y - FLAME_HEIGHT + 12 - flicker),
@@ -395,19 +391,19 @@ static void drawGates()
     }
 
     // Checkered floor
-    DrawRectangleRec((Rectangle) {0, FLOOR_Y, WORLD_WIDTH, WORLD_HEIGHT - FLOOR_Y}, STONE_DARK);
+    DrawRectangleRec((Rectangle){0, FLOOR_Y, WORLD_WIDTH, WORLD_HEIGHT - FLOOR_Y}, STONE_DARK);
     float scroll = fmodf(game.distance, 80);
     for (int i = 0; i < 9; i++)
     {
-        float x = ((float) i * 80) - scroll;
-        DrawRectangleRec((Rectangle) {x, FLOOR_Y + 6, 40, 32}, STONE);
-        DrawRectangleRec((Rectangle) {x + 40, FLOOR_Y + 38, 40, 32}, STONE);
+        float x = ((float)i * 80) - scroll;
+        DrawRectangleRec((Rectangle){x, FLOOR_Y + 6, 40, 32}, STONE);
+        DrawRectangleRec((Rectangle){x + 40, FLOOR_Y + 38, 40, 32}, STONE);
     }
     // Hide everything outside of the world when the window has another shape
-    DrawRectangleRec((Rectangle) {-2000, -2000, 2000, 5000}, INK);
-    DrawRectangleRec((Rectangle) {WORLD_WIDTH, -2000, 2000, 5000}, INK);
-    DrawRectangleRec((Rectangle) {0, -2000, WORLD_WIDTH, 2000}, INK);
-    DrawRectangleRec((Rectangle) {0, WORLD_HEIGHT, WORLD_WIDTH, 2000}, INK);
+    DrawRectangleRec((Rectangle){-2000, -2000, 2000, 5000}, INK);
+    DrawRectangleRec((Rectangle){WORLD_WIDTH, -2000, 2000, 5000}, INK);
+    DrawRectangleRec((Rectangle){0, -2000, WORLD_WIDTH, 2000}, INK);
+    DrawRectangleRec((Rectangle){0, WORLD_HEIGHT, WORLD_WIDTH, 2000}, INK);
 }
 
 typedef struct
@@ -429,7 +425,7 @@ static void drawTaper(Pose pose, Vector2 from, Vector2 to, float fromRadius, flo
     constexpr int steps = 24;
     for (int i = 0; i <= steps; i++)
     {
-        float t = (float) i / steps;
+        float t = (float)i / steps;
         Vector2 point = posePoint(pose, from.x + ((to.x - from.x) * t), from.y + ((to.y - from.y) * t));
         DrawCircleV(point, fromRadius + ((toRadius - fromRadius) * t), color);
     }
@@ -443,9 +439,9 @@ static void drawHand(Pose pose, float side, float spread, float grow, Color skin
                posePoint(pose, side * (17 + spread + (grow * 0.4f)), 29 - spread + grow),
                19 + (grow * 2),
                sleeve);
-    drawTaper(pose, VEC2(side * 9.5f, 14), VEC2(side * 9.5f, 2), 7 + grow, 9 + grow, skin);        // Wrist
-    drawTaper(pose, VEC2(side * 9.5f, 2), VEC2(side * 7, -13), 9 + grow, 7 + grow, skin);          // Palm
-    drawTaper(pose, VEC2(side * 7, -13), VEC2(side * 4.2f, -29), 7 + grow, 4.2f + grow, skin);     // Fingers
+    drawTaper(pose, VEC2(side * 9.5f, 14), VEC2(side * 9.5f, 2), 7 + grow, 9 + grow, skin);    // Wrist
+    drawTaper(pose, VEC2(side * 9.5f, 2), VEC2(side * 7, -13), 9 + grow, 7 + grow, skin);      // Palm
+    drawTaper(pose, VEC2(side * 7, -13), VEC2(side * 4.2f, -29), 7 + grow, 4.2f + grow, skin); // Fingers
 }
 
 /*
@@ -457,47 +453,46 @@ static void drawPrayingHands(Pose pose, float flap)
     float spread = 7 * flap; // The sleeves swing out like wings during a flap
     for (int side = -1; side <= 1; side += 2)
     {
-        drawHand(pose, (float) side, spread, 1.6f, SKIN_LINE, INK);
+        drawHand(pose, (float)side, spread, 1.6f, SKIN_LINE, INK);
     }
     for (int side = -1; side <= 1; side += 2)
     {
-        drawHand(pose, (float) side, spread, 0, SKIN_SHADE, SLEEVE_SHADE);
-        drawHand(pose, (float) side, spread, -1.6f, SKIN, SLEEVE);
+        drawHand(pose, (float)side, spread, 0, SKIN_SHADE, SLEEVE_SHADE);
+        drawHand(pose, (float)side, spread, -1.6f, SKIN, SLEEVE);
     }
 
     DrawLineEx(posePoint(pose, 0, -32), posePoint(pose, 0, 14), 2, SKIN_LINE);
     for (int side = -1; side <= 1; side += 2)
     {
-        float s = (float) side;
+        float s = (float)side;
         // The thumb's outline stops halfway down, where the thumb joins the palm
         drawTaper(pose, VEC2(s * 7.2f, 4), VEC2(s * 4.6f, -8), 5.6f, 4.4f, SKIN_SHADE);
         drawTaper(pose, VEC2(s * 8.4f, 9), VEC2(s * 4.6f, -8), 4.6f, 2.8f, SKIN);
     }
 }
 
-static void drawHands()
+static void handsSystemRender()
 {
-    Entity *entity = prayEntityLookup(type(Hands));
-    auto transform = getComponent(entity, Transform2D);
-    float flap = getComponent(entity, Hands)->flapTime / 0.25f;
+    auto transform = getComponent(handsEntity, Transform2D);
+    float flap = getComponent(handsEntity, Hands)->flapTime / 0.25f;
 
     if (game.state == STATE_READY || game.state == STATE_PLAYING)
     {
         DrawCircleV(transform->position, 42 + (8 * flap), Fade(GILT, 0.12f + (0.15f * flap)));
     }
     float rotation = game.state == STATE_READY ? 10 : transform->rotation;
-    drawPrayingHands((Pose) {transform->position, rotation}, flap);
+    drawPrayingHands((Pose){transform->position, rotation}, flap);
 }
 
 static void drawText(const char *text, float y, int fontSize, Color color)
 {
-    float x = (WORLD_WIDTH - (float) MeasureText(text, fontSize)) * 0.5f;
+    float x = (WORLD_WIDTH - (float)MeasureText(text, fontSize)) * 0.5f;
     int shadow = MAX(2, fontSize / 16);
-    DrawText(text, (int) x + shadow, (int) y + shadow, fontSize, INK);
-    DrawText(text, (int) x, (int) y, fontSize, color);
+    DrawText(text, (int)x + shadow, (int)y + shadow, fontSize, INK);
+    DrawText(text, (int)x, (int)y, fontSize, color);
 }
 
-static void drawHud()
+static void hudSystemRender()
 {
     if (game.state == STATE_READY)
     {
@@ -509,7 +504,7 @@ static void drawHud()
 
     if (game.state == STATE_OVER)
     {
-        DrawRectangleRounded((Rectangle) {70, 220, 400, 250}, 0.1f, 8, Fade(INK, 0.9f));
+        DrawRectangleRounded((Rectangle){70, 220, 400, 250}, 0.1f, 8, Fade(INK, 0.9f));
         drawText("Amen.", 244, 56, GILT);
         drawText(TextFormat("Candles lit: %d", game.score), 324, 28, WAX);
         drawText(TextFormat("Best: %d", game.best), 362, 28, WAX);
@@ -527,33 +522,60 @@ static void initScene(SystemsContext *systems, void *params)
 {
     // Systems run in the order they are registered. The game state goes first so
     // that the press that starts a run is also the first flap
-    praySystemsRegister(systems, (System) {.name = "Game", .gameUpdate = updateGame});
-    praySystemsRegister(systems, (System) {.name = "Hands", .gameUpdate = updateHands});
-    praySystemsRegister(systems, (System) {.name = "Gates", .gameUpdate = updateGates});
-    praySystemsRegister(systems, (System) {.name = "Chapel", .renderUpdateWorldSpace = drawChapel});
-    praySystemsRegister(systems, (System) {.name = "Draw Gates", .renderUpdateWorldSpace = drawGates});
-    praySystemsRegister(systems, (System) {.name = "Draw Hands", .renderUpdateWorldSpace = drawHands});
-    praySystemsRegister(systems, (System) {.name = "HUD", .renderUpdateWorldSpace = drawHud});
-
-    startRun(STATE_READY);
+    praySystemsRegister(systems,
+                        (System){
+                            .name = "Game",
+                            .start = gameSystemStart,
+                            .gameUpdate = gameSystemUpdate,
+                        });
+    praySystemsRegister(systems,
+                        (System){
+                            .name = "Hands",
+                            .init = handsSystemInit,
+                            .destroy = handsSystemDestroy,
+                            .gameUpdate = handsSystemUpdate,
+                        });
+    praySystemsRegister(systems,
+                        (System){
+                            .name = "Gates",
+                            .gameUpdate = gatesSystemUpdate,
+                        });
+    praySystemsRegister(systems,
+                        (System){
+                            .name = "Chapel",
+                            .renderUpdateWorldSpace = chapelSystemRender,
+                        });
+    praySystemsRegister(systems,
+                        (System){
+                            .name = "Draw Gates",
+                            .renderUpdateWorldSpace = gatesSystemRender,
+                        });
+    praySystemsRegister(systems,
+                        (System){
+                            .name = "Draw Hands",
+                            .renderUpdateWorldSpace = handsSystemRender,
+                        });
+    praySystemsRegister(systems,
+                        (System){
+                            .name = "HUD",
+                            .renderUpdateWorldSpace = hudSystemRender,
+                        });
 }
 
 int main()
 {
     tMemInit();
-    srandom((unsigned) time(nullptr));
+    srandom((unsigned)time(nullptr));
 
     SetConfigFlags(FLAG_MSAA_4X_HINT); // Smooth edges
-    prayEngineInitWithSize("Flappy Prayer", (int) WORLD_WIDTH, (int) WORLD_HEIGHT);
+    prayEngineInitWithSize("Flappy Prayer", (int)WORLD_WIDTH, (int)WORLD_HEIGHT);
     SetTargetFPS(TARGET_FPS);
 
     prayRegisterDefaultComponents();
-    REGISTER_TYPE(Hands);
-    REGISTER_TYPE(Gate);
     registerComponent(Hands, nullptr, nullptr);
     registerComponent(Gate, nullptr, nullptr);
 
-    Scene *scene = praySceneNew("Chapel", (SceneCallbacks) {.init = initScene});
+    Scene *scene = praySceneNew("Chapel", (SceneCallbacks){.init = initScene});
     prayEngineLoadScene(scene, nullptr);
     prayEngineRun();
 

@@ -14,10 +14,10 @@ static void sceneNoOpCallback(SystemsContext *context)
     // No op
 }
 
-#define SET_IF_NULL(VAR, DEFAULT) \
-    if ((VAR) == nullptr)         \
-    {                             \
-        (VAR) = (DEFAULT);        \
+#define SET_IF_NULL(VAR, DEFAULT)                                                                                      \
+    if ((VAR) == nullptr)                                                                                              \
+    {                                                                                                                  \
+        (VAR) = (DEFAULT);                                                                                             \
     }
 
 Scene *praySceneNew(char *name, SceneCallbacks callbacks)

@@ -51,5 +51,4 @@ DECLARE_TYPE(WorldComponent);
 
 void registerTestComponents();
 
-
 #endif // TEST_COMPONENTS_H

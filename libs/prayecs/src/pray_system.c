@@ -32,6 +32,13 @@ void praySystemsContextDestroy(SystemsContext *context)
     context->systems = nullptr;
 }
 
+/**
+ * @brief Remove all systems. The context stays usable.
+ */
+void praySystemsContextClear(SystemsContext *context)
+{
+    array_list_clear(context->systems);
+}
 
 #define SET_NOOP_IF_NULL(A) (A) = (A) != nullptr ? (A) : praySystemNoop
 

@@ -10,10 +10,10 @@ Color prayColorDesaturate(Color color, float desaturate)
     float g = color.g;
     float b = color.b;
     float gray = (r + g + b) / 3.0f;
-    return (Color) {
-        .r = (u8) ((r * (1 - desaturate)) + (gray * desaturate)),
-        .g = (u8) ((g * (1 - desaturate)) + (gray * desaturate)),
-        .b = (u8) ((b * (1 - desaturate)) + (gray * desaturate)),
+    return (Color){
+        .r = (u8)((r * (1 - desaturate)) + (gray * desaturate)),
+        .g = (u8)((g * (1 - desaturate)) + (gray * desaturate)),
+        .b = (u8)((b * (1 - desaturate)) + (gray * desaturate)),
         .a = color.a,
     };
 }
@@ -31,7 +31,7 @@ Vector2 prayVector2MoveTowards(Vector2 current, Vector2 target, float maxDistanc
     }
 
     float dist = sqrtf(sqDist);
-    return (Vector2) {
+    return (Vector2){
         .x = current.x + (deltaX / dist * maxDistanceDelta),
         .y = current.y + (deltaY / dist * maxDistanceDelta),
     };
@@ -49,20 +49,19 @@ bool prayVector2Equals(Vector2 v1, Vector2 v2)
     return feq(v1.x, v2.x) && feq(v1.y, v2.y);
 }
 
-
 Vector2 prayVector2CalcMidPoint(Vector2 p1, Vector2 p2)
 {
-    return (Vector2) {
+    return (Vector2){
         .x = p1.x + ((p2.x - p1.x) * 0.5f),
         .y = p1.y + ((p2.y - p1.y) * 0.5f),
     };
 }
 
 /**
- * @brief Calculate distance between 2 vector2s 
+ * @brief Calculate distance between 2 vector2s
  *
- * @param[[in]] p1 point 1 
- * @param[[in]] p2 point 2 
+ * @param[[in]] p1 point 1
+ * @param[[in]] p2 point 2
  *
  * @return distance
  */
@@ -74,10 +73,10 @@ float prayVector2Distance(Vector2 p1, Vector2 p2)
 }
 
 /**
- * @brief calculate slop between vectors 
+ * @brief calculate slop between vectors
  *
  * @param[[in]] v1 point 1
- * @param[[in]] v2 point 2 
+ * @param[[in]] v2 point 2
  *
  * @return slope
  */
@@ -93,11 +92,11 @@ float prayVector2CalcSlope(Vector2 v1, Vector2 v2)
 }
 
 /**
- * @brief calculate points for an equal lateral triangle 
+ * @brief calculate points for an equal lateral triangle
  *
- * @param[[in]] origin center point 
- * @param[[in]] roatationDegrees triangle rotation around origin 
- * @param[[in]] radius radius 
+ * @param[[in]] origin center point
+ * @param[[in]] roatationDegrees triangle rotation around origin
+ * @param[[in]] radius radius
  */
 void prayCalcTriangle(Vector2 origin, float roatationDegrees, float radius, Vector2 points[3])
 {
@@ -107,10 +106,10 @@ void prayCalcTriangle(Vector2 origin, float roatationDegrees, float radius, Vect
 }
 
 /**
- * @brief Calculate angle between 2 points 
+ * @brief Calculate angle between 2 points
  *
- * @param[[in]] p1 point 1 
- * @param[[in]] p2 point 2 
+ * @param[[in]] p1 point 1
+ * @param[[in]] p2 point 2
  *
  * @return angle in degrees
  */
@@ -122,19 +121,19 @@ float prayCalcAngle(Vector2 p1, Vector2 p2)
 }
 
 /**
- * @brief calculate a point on a circle around a point 
+ * @brief calculate a point on a circle around a point
  *
- * @param[[in]] origin origin point  
- * @param[[in]] radians degrees in radians 
- * @param[[in]] radius radius 
+ * @param[[in]] origin origin point
+ * @param[[in]] radians degrees in radians
+ * @param[[in]] radius radius
  *
- * @return point on circle 
+ * @return point on circle
  */
 Vector2 prayCalcPointOnCircle(Vector2 origin, float radians, float radius)
 {
     float x = radius * cosf(radians);
     float y = radius * sinf(radians);
-    return (Vector2) {
+    return (Vector2){
         .x = x + origin.x,
         .y = y + origin.y,
     };

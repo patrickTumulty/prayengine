@@ -5,9 +5,10 @@
 #include "common_types.h"
 #include "common_utils.h"
 
-typedef void(*FutureCB)(void *data, rc_t rc);
+typedef void (*FutureCB)(void *data, rc_t rc);
 
-typedef struct {
+typedef struct
+{
     bool isStarted;
     bool isComplete;
     rc_t rc;

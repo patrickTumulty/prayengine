@@ -1,15 +1,13 @@
 
 #include "prayevents.h"
-#include "common_types.h"
 #include "array_list.h"
+#include "common_types.h"
 #include "linked_list.h"
 #include "logging_facade.h"
-#include "pointer_list.h"
 #include "pointer_map.h"
 #include "standard_array_list.h"
 #include "tmem.h"
 #include <inttypes.h>
-
 
 typedef struct
 {
@@ -17,7 +15,7 @@ typedef struct
     bool consumed;
 } EventInternal;
 
-#define GET_INTERNAL(EVENT) ((EventInternal *) event->internal)
+#define GET_INTERNAL(EVENT) ((EventInternal *)event->internal)
 
 typedef struct
 {
@@ -29,6 +27,7 @@ typedef struct
 
 static PMap eventListenersMap;
 static bool initialized = false;
+static u32 activePosts = 0; // Above 1 when a handler posts another event
 static llist_t freeEvents = {};
 static llist_t pendingEvents = {};
 
@@ -132,38 +131,48 @@ rc_t prayEventsRegisterHandler(u32 eventID, EventHandlerCallback callback)
     return array_list_append_ptr(listenersList, callback);
 }
 
+static void removeEmptyListenerSlots(array_list_ptr_t listenersList)
+{
+    i32 length = array_list_get_length(listenersList);
+    i32 kept = 0;
+    for (i32 i = 0; i < length; i++)
+    {
+        void *callback = array_list_get_ptr(listenersList, i);
+        if (callback != nullptr)
+        {
+            array_list_set_ptr(listenersList, kept++, callback);
+        }
+    }
+    if (kept < length)
+    {
+        array_list_resize(listenersList, kept);
+    }
+}
+
+/**
+ * @brief Unregister an event handler. Safe to call from inside a handler.
+ *
+ * @param[[in]] eventID event ID
+ * @param[[in]] callback handler
+ * @return RC_OK if successful, RC_NOT_FOUND if the handler isn't registered
+ */
 rc_t prayEventsUnregisterHandler(u32 eventID, EventHandlerCallback callback)
 {
     array_list_ptr_t listenersList = pmapGet(&eventListenersMap, eventID);
-    if (listenersList == nullptr)
+    if (listenersList == nullptr || callback == nullptr)
     {
         return RC_NOT_FOUND;
     }
-    bool callbackFound = false;
     for (int i = 0; i < array_list_get_length(listenersList); i++)
     {
-        EventHandlerCallback cb = array_list_get_ptr(listenersList, i);
-        if (cb == nullptr)
+        if (array_list_get_ptr(listenersList, i) == callback)
         {
-            continue;
-        }
-        if (cb == callback)
-        {
-            array_list_set_ptr(listenersList, i, nullptr);
-            callbackFound = true;
-            break;
+            // The slot is only emptied here, because prayEventsPostEvent may be
+            // looping over this list. The next post removes it.
+            return array_list_set_ptr(listenersList, i, nullptr);
         }
     }
-    if (callbackFound)
-    {
-        plistReduce(listenersList);
-        if (array_list_get_length(listenersList) == 0)
-        {
-            array_list_free(listenersList);
-            pmapRemove(&eventListenersMap, eventID);
-        }
-    }
-    return callbackFound ? RC_OK : RC_NOT_FOUND;
+    return RC_NOT_FOUND;
 }
 
 void addEventToFreeList(Event *event)
@@ -178,6 +187,14 @@ void addEventToFreeList(Event *event)
     llist_append(&freeEvents, &internal->lnode);
 }
 
+/**
+ * @brief Call the handlers of an event in the order they were registered, until
+ * one consumes it. Handlers can register and unregister handlers: a new handler
+ * is first called for the next event, and a removed one isn't called again.
+ *
+ * @param[[in]] event event from prayEventsGetEvent. Don't use it after this call
+ * @return RC_OK if successful, RC_NOT_FOUND if the event has no handlers
+ */
 rc_t prayEventsPostEvent(Event *event)
 {
     array_list_ptr_t listenersList = pmapGet(&eventListenersMap, event->eventID);
@@ -186,21 +203,33 @@ rc_t prayEventsPostEvent(Event *event)
         addEventToFreeList(event);
         return RC_NOT_FOUND; // No listeners registered for this event
     }
-    for (int i = 0; i < array_list_get_length(listenersList); i++)
+
+    if (activePosts == 0)
+    {
+        removeEmptyListenerSlots(listenersList);
+    }
+
+    activePosts++;
+    bool handlerFound = false;
+    i32 listenersCount = array_list_get_length(listenersList);
+    for (i32 i = 0; i < listenersCount; i++)
     {
         EventHandlerCallback callback = array_list_get_ptr(listenersList, i);
         if (callback == nullptr)
         {
             continue;
         }
+        handlerFound = true;
         callback(event);
         if (prayEventIsConsumed(event))
         {
             break;
         }
     }
+    activePosts--;
+
     addEventToFreeList(event);
-    return RC_OK;
+    return handlerFound ? RC_OK : RC_NOT_FOUND;
 }
 
 Event *createNewEvent(u32 eventID, u32 eventDataSize)
@@ -215,7 +244,7 @@ Event *createNewEvent(u32 eventID, u32 eventDataSize)
     event->eventID = eventID;
     ptr += sizeof(Event);
     event->internal = ptr;
-    EventInternal *eventInternal = (EventInternal *) event->internal;
+    EventInternal *eventInternal = (EventInternal *)event->internal;
     llist_init_node(&eventInternal->lnode, event);
     if (eventDataSize > 0)
     {
@@ -228,12 +257,12 @@ Event *createNewEvent(u32 eventID, u32 eventDataSize)
 
 /**
  * @brief Get an event pointer from the pray event manager. This function will
- * allocate new events as needed, but will otherwise hold on to previously used 
- * poitners for reuse. 
+ * allocate new events as needed, but will otherwise hold on to previously used
+ * poitners for reuse.
  *
- * @param[[in]] eventID event ID 
- * @param[[in]] eventDataSize event attached data size 
- * @return event pointer or nullptr if error 
+ * @param[[in]] eventID event ID
+ * @param[[in]] eventDataSize event attached data size
+ * @return event pointer or nullptr if error
  */
 Event *prayEventsGetEvent(u32 eventID, u32 eventDataSize)
 {
@@ -241,7 +270,7 @@ Event *prayEventsGetEvent(u32 eventID, u32 eventDataSize)
     lnode_t *lnode = llist_pop_front(&freeEvents);
     if (lnode != nullptr)
     {
-        event = (Event *) lnode->data;
+        event = (Event *)lnode->data;
         if (event->eventDataLen < eventDataSize)
         {
             tmemfree(event);

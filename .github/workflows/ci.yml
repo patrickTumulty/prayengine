@@ -1,0 +1,62 @@
+name: CI
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+
+permissions:
+  contents: read
+
+env:
+  # Naming the targets skips raylib's own examples, which BUILD_EXAMPLES also turns on
+  TARGETS: common_test prayevents_test praycore_test praygcdb flappy_prayer
+
+jobs:
+  test:
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # -O1 because GCC finds fewer uninitialized variables without optimization
+          - name: Warnings and Valgrind
+            cflags: -g -O1
+            warnings_as_errors: ON
+            ctest: -T memcheck
+          # Sanitizers can cause false warnings, so they don't fail this build
+          - name: Address and undefined behavior sanitizers
+            cflags: -g -O1 -fsanitize=address,undefined -fno-sanitize-recover=all
+            warnings_as_errors: OFF
+            ctest: ""
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            libcunit1-dev valgrind \
+            libasound2-dev libgl1-mesa-dev libwayland-dev libxkbcommon-dev \
+            libx11-dev libxcursor-dev libxi-dev libxinerama-dev libxrandr-dev
+
+      - name: Configure
+        run: >
+          cmake -S . -B build
+          -DCMAKE_BUILD_TYPE=Debug
+          "-DCMAKE_C_FLAGS_DEBUG=${{ matrix.cflags }}"
+          -DWARNINGS_AS_ERRORS=${{ matrix.warnings_as_errors }}
+          "-DMEMORYCHECK_COMMAND_OPTIONS=--leak-check=full --track-origins=yes --error-exitcode=1"
+
+      - name: Build
+        run: cmake --build build --parallel --target $TARGETS
+
+      - name: Test
+        run: ctest --test-dir build --output-on-failure ${{ matrix.ctest }}
+
+      - name: Show Valgrind reports
+        if: failure()
+        run: cat build/Testing/Temporary/MemoryChecker.*.log || true

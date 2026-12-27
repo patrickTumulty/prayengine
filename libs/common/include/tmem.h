@@ -5,7 +5,8 @@
 #include <stdint.h>
 #include <stdlib.h>
 
-typedef struct {
+typedef struct
+{
     uint64_t current;
     uint64_t peak;
     uint64_t alltime;
@@ -26,10 +27,10 @@ void tMemFree(void *ptr);
 #define tmemcalloc tMemCalloc
 #define tmemmalloc tMemMalloc
 #define tmemfree tMemFree
-#else 
-#define tmemcalloc calloc 
-#define tmemmalloc malloc 
-#define tmemfree free 
+#else
+#define tmemcalloc calloc
+#define tmemmalloc malloc
+#define tmemfree free
 #endif
 
 #endif

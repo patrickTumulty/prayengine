@@ -22,6 +22,7 @@ if(BUILD_TESTS)
         ${PROJECT_NAME}_test
         tests/main.c
         tests/prayevents_tests.c
+        tests/praytimer_tests.c
     )
     add_test(NAME ${PROJECT_NAME}_test COMMAND ${PROJECT_NAME}_test)
 

@@ -2,16 +2,18 @@
 #include "pray_entity_registry.h"
 #include "common_types.h"
 #include "greedy_array_list.h"
-#include "linked_list.h"
 #include "pray_entity.h"
 
-static array_list_ptr_t entityList = nullptr; // Unused slots are nullptr
-static array_list_i32_t freeSlots = nullptr;  // Indices of the unused slots in entityList
+static array_list_ptr_t entityList = nullptr;        // Unused slots are nullptr
+static array_list_i32_t freeSlots = nullptr;         // Indices of the unused slots in entityList
+static array_list_ptr_t destroyedEntities = nullptr; // Waiting to be freed by prayEntityFreeDestroyed
+static u64 registrationCount = 0;
 
 void prayEntityRegistryInit()
 {
     array_list_init_greedy_ptr(&entityList, 0);
     array_list_init_greedy_i32(&freeSlots, 0);
+    array_list_init_greedy_ptr(&destroyedEntities, 0);
 }
 
 void prayEntityRegistryDestroy()
@@ -19,21 +21,23 @@ void prayEntityRegistryDestroy()
     for (i32 i = 0; i < array_list_get_length(entityList); i++)
     {
         Entity *entity = array_list_get_ptr(entityList, i);
-        if (entity == nullptr)
+        if (entity != nullptr)
         {
-            continue;
+            prayEntityDestroy(entity);
         }
-        prayEntityFree(entity);
     }
+    prayEntityFreeDestroyed();
     array_list_free(entityList);
     array_list_free(freeSlots);
+    array_list_free(destroyedEntities);
     entityList = nullptr;
     freeSlots = nullptr;
+    destroyedEntities = nullptr;
 }
 
 rc_t prayEntityRegister(Entity *entity)
 {
-    if (entity == nullptr || entity->registryIndex != ENTITY_NOT_REGISTERED)
+    if (entity == nullptr || entity->isDestroyed || entity->registryIndex != ENTITY_NOT_REGISTERED)
     {
         return RC_BAD_INPUT_ARG;
     }
@@ -56,6 +60,7 @@ rc_t prayEntityRegister(Entity *entity)
     }
 
     entity->registryIndex = index;
+    entity->registrationNumber = registrationCount++;
     return RC_OK;
 }
 
@@ -73,6 +78,51 @@ rc_t prayEntityUnregister(Entity *entity)
     return RC_OK;
 }
 
+/**
+ * @brief Remove an entity from the game. Lookups stop finding it right away, but
+ * pointers to it stay valid until the end of the frame.
+ *
+ * @param[[in]] entity entity, registered or not
+ * @return RC_OK if successful
+ *         RC_BAD_INPUT_ARG if the entity is nullptr
+ *         RC_ALREADY_DONE if the entity was already destroyed this frame
+ */
+rc_t prayEntityDestroy(Entity *entity)
+{
+    if (entity == nullptr)
+    {
+        return RC_BAD_INPUT_ARG;
+    }
+    if (entity->isDestroyed)
+    {
+        return RC_ALREADY_DONE;
+    }
+
+    if (entity->registryIndex != ENTITY_NOT_REGISTERED)
+    {
+        rc_t rc = prayEntityUnregister(entity);
+        RETURN_IF_ERROR(rc);
+    }
+    rc_t rc = array_list_append_ptr(destroyedEntities, entity);
+    RETURN_IF_ERROR(rc);
+    entity->isDestroyed = true;
+    return RC_OK;
+}
+
+/**
+ * @brief Free the entities passed to prayEntityDestroy. The engine calls this at
+ * the end of every frame.
+ */
+void prayEntityFreeDestroyed()
+{
+    // Read the length every time: component deinitializers can destroy more entities
+    for (i32 i = 0; i < array_list_get_length(destroyedEntities); i++)
+    {
+        prayEntityFree(array_list_get_ptr(destroyedEntities, i));
+    }
+    array_list_clear(destroyedEntities);
+}
+
 Entity *prayEntityLookupTypes(const type_t *const *types, u32 typesCount)
 {
     for (i32 i = 0; i < array_list_get_length(entityList); i++)
@@ -86,29 +136,30 @@ Entity *prayEntityLookupTypes(const type_t *const *types, u32 typesCount)
     return nullptr;
 }
 
+EntityIterator prayEntityIteratorNew()
+{
+    return (EntityIterator){.registrationsAtStart = registrationCount};
+}
+
 /**
- * @brief Collect every registered entity that has all of the given components
+ * @brief Get the next entity that has all of the given components. Use
+ * prayForEach instead of calling this directly.
  *
- * Entities are linked through a node stored in the entity itself, so an entity
- * can only be in one result list at a time: don't look up overlapping sets of
- * entities while still iterating over an earlier result.
- *
- * @param[[out]] llist list of matching entities
+ * @param[[in,out]] iterator iterator
  * @param[[in]] types component types
  * @param[[in]] typesCount number of types
- * @return RC_OK if successful
+ * @return entity or nullptr if there are no more
  */
-rc_t prayEntityLookupAllTypes(llist_t *llist, const type_t *const *types, u32 typesCount)
+Entity *prayEntityIteratorNext(EntityIterator *iterator, const type_t *const *types, u32 typesCount)
 {
-    llist_init(llist);
-    for (i32 i = 0; i < array_list_get_length(entityList); i++)
+    while (iterator->nextIndex < array_list_get_length(entityList))
     {
-        Entity *entity = array_list_get_ptr(entityList, i);
-        if (prayEntityHasTypes(entity, types, typesCount))
+        Entity *entity = array_list_get_ptr(entityList, iterator->nextIndex++);
+        if (prayEntityHasTypes(entity, types, typesCount) &&
+            entity->registrationNumber < iterator->registrationsAtStart)
         {
-            llist_init_node(&entity->lnode, entity);
-            llist_append(llist, &entity->lnode);
+            return entity;
         }
     }
-    return RC_OK;
+    return nullptr;
 }

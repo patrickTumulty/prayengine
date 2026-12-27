@@ -33,21 +33,24 @@ typedef struct Sprite2D
 
 DECLARE_TYPE(Sprite2D);
 
-typedef enum {
+typedef enum
+{
     SHAPE_TYPE_RECTANGLE = 0,
     SHAPE_TYPE_CIRCLE = 1,
 } ShapeType;
 
-typedef struct {
+typedef struct
+{
     float radius;
 } CircleDescriptor;
 
-typedef struct {
+typedef struct
+{
     float height;
     float width;
 } RectangleDescriptor;
 
-typedef struct 
+typedef struct
 {
     ShapeType shapeType;
     Color color;

@@ -1,9 +1,9 @@
+#include "prayevents_tests.h"
+#include "tmem.h"
 #include <CUnit/Basic.h>
 #include <CUnit/CUnit.h>
 #include <CUnit/TestRun.h>
 #include <stdint.h>
-#include "prayevents_tests.h"
-#include "tmem.h"
 
 int main()
 {
@@ -12,6 +12,7 @@ int main()
     tMemInit();
 
     registerPrayEventsTests();
+    registerPrayTimerTests();
 
     tMemDestroy();
 

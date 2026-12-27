@@ -11,6 +11,8 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 set(BUILD_TESTS ON CACHE BOOL "Build tests")
 set(BUILD_EXAMPLES ON CACHE BOOL "Build the example game")
 
+set(WARNINGS_AS_ERRORS OFF CACHE BOOL "Fail the build on compiler warnings")
+
 set(EXTERN_DIR "${CMAKE_CURRENT_SOURCE_DIR}/extern")
 
 if(CMAKE_BUILD_TYPE STREQUAL "Debug")
@@ -30,6 +32,13 @@ add_subdirectory(${EXTERN_DIR}/raylib)
 # Only the crox libraries that are linked against get built. This skips crox-ipc,
 # which the engine doesn't use.
 add_subdirectory(${EXTERN_DIR}/crox EXCLUDE_FROM_ALL)
+
+# Added after the external libraries so that it only applies to the engine
+add_compile_options(-Wall)
+if(WARNINGS_AS_ERRORS)
+    add_compile_options(-Werror)
+endif()
+
 add_subdirectory(libs/common)
 add_subdirectory(libs/prayevents)
 add_subdirectory(libs/prayecs)

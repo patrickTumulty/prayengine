@@ -8,8 +8,8 @@
 /*
  * Expands a list of type handles to two arguments: an array and its length.
  */
-#define PRAY_TYPES(...) \
-    (const type_t *[]) {__VA_ARGS__}, (sizeof((const type_t *[]) {__VA_ARGS__}) / sizeof(const type_t *))
+#define PRAY_TYPES(...)                                                                                                \
+    (const type_t *[]){__VA_ARGS__}, (sizeof((const type_t *[]){__VA_ARGS__}) / sizeof(const type_t *))
 
 typedef struct
 {
@@ -22,13 +22,16 @@ typedef struct
 rc_t prayComponentGetInitializer(const type_t *type, ComponentInitializer *componentInitialzer);
 type_t *prayComponentFindByTypeId(type_id typeID);
 type_t *prayComponentFindByRuntimeId(runtime_id runtimeID);
-rc_t prayComponentRegister(type_t *type,
-                           u64 componentSize,
-                           Consumer initCallback,
-                           Consumer deinitCallback);
+rc_t prayComponentRegister(type_t *type, u64 componentSize, Consumer initCallback, Consumer deinitCallback);
 void prayComponentInit();
 void prayComponentDestroy();
 
+/*
+ * Registers a component. INIT and DEINIT can be nullptr. The type only needs
+ * DECLARE_TYPE and DEFINE_TYPE, for example:
+ *
+ * registerComponent(Transform2D, nullptr, nullptr);
+ */
 #define registerComponent(TYPE, INIT, DEINIT) prayComponentRegister(type(TYPE), sizeof(TYPE), INIT, DEINIT)
 
 #endif // PRAY_COMPONENTS_H
