@@ -28,6 +28,8 @@
 #include <stdlib.h>
 #include <time.h>
 
+constexpr int TARGET_FPS = 60;
+
 constexpr float WORLD_WIDTH = 540;
 constexpr float WORLD_HEIGHT = 760;
 constexpr float FLOOR_Y = 690;
@@ -543,6 +545,7 @@ int main()
 
     SetConfigFlags(FLAG_MSAA_4X_HINT); // Smooth edges
     prayEngineInitWithSize("Flappy Prayer", (int) WORLD_WIDTH, (int) WORLD_HEIGHT);
+    SetTargetFPS(TARGET_FPS);
 
     prayRegisterDefaultComponents();
     REGISTER_TYPE(Hands);
