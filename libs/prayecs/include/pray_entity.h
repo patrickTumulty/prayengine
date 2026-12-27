@@ -55,6 +55,7 @@ bool prayEntityHasTypes(const Entity *entity, const type_t *const *types, u32 ty
 void prayEntityGetComponents(Entity *entity, ComponentRef *refMap, u32 refMapLen);
 
 #define getComponent(ENTITY, TYPE) ((TYPE *)prayEntityGetComponent((ENTITY), type(TYPE)))
+#define getComponentRef(ENTITY, TYPE) (*((TYPE *)prayEntityGetComponent((ENTITY), type(TYPE))))
 #define hasComponent(ENTITY, TYPE) (prayEntityGetComponent((ENTITY), type(TYPE)) != nullptr)
 
 #endif // ENTITY_H

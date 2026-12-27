@@ -182,8 +182,8 @@ static void startRun(GameState state)
         prayEntityDestroy(entity);
     }
 
-    *getComponent(handsEntity, Hands) = (Hands){};
-    *getComponent(handsEntity, Transform2D) = (Transform2D){.position = VEC2(HANDS_X, WORLD_HEIGHT * 0.45f)};
+    getComponentRef(handsEntity, Hands) = (Hands){};
+    getComponentRef(handsEntity, Transform2D) = (Transform2D){.position = VEC2(HANDS_X, WORLD_HEIGHT * 0.45f)};
 
     game.distance = 0;
     game.nextGateDistance = 120;
