@@ -119,6 +119,7 @@ typedef struct
 } Game;
 
 static Game game = {};
+static Entity *handsEntity = nullptr; // Lives as long as the Hands system
 
 // ---------------------------------------------------------------- Helpers
 
@@ -176,14 +177,13 @@ static void spawnGate()
 
 static void startRun(GameState state)
 {
-    prayForEach(entity, type(Transform2D))
+    prayForEach(entity, type(Gate))
     {
         prayEntityDestroy(entity);
     }
 
-    Entity *hands = prayEntityNew(type(Transform2D), type(Hands));
-    addToWorld(hands);
-    getComponent(hands, Transform2D)->position = VEC2(HANDS_X, WORLD_HEIGHT * 0.45f);
+    *getComponent(handsEntity, Hands) = (Hands){};
+    *getComponent(handsEntity, Transform2D) = (Transform2D){.position = VEC2(HANDS_X, WORLD_HEIGHT * 0.45f)};
 
     game.distance = 0;
     game.nextGateDistance = 120;
@@ -193,7 +193,12 @@ static void startRun(GameState state)
 
 // ---------------------------------------------------------------- Update systems
 
-static void updateGame()
+static void gameSystemStart()
+{
+    startRun(STATE_READY);
+}
+
+static void gameSystemUpdate()
 {
     // Scale the world to fit the window
     Camera2D *camera = prayGetCamera();
@@ -213,11 +218,22 @@ static void updateGame()
     }
 }
 
-static void updateHands()
+static void handsSystemInit()
 {
-    Entity *entity = prayEntityLookup(type(Hands));
-    auto hands = getComponent(entity, Hands);
-    auto transform = getComponent(entity, Transform2D);
+    handsEntity = prayEntityNew(type(Transform2D), type(Hands));
+    addToWorld(handsEntity);
+}
+
+static void handsSystemDestroy()
+{
+    prayEntityDestroy(handsEntity);
+    handsEntity = nullptr;
+}
+
+static void handsSystemUpdate()
+{
+    auto hands = getComponent(handsEntity, Hands);
+    auto transform = getComponent(handsEntity, Transform2D);
     float dt = frameTime();
 
     hands->flapTime = MAX(0, hands->flapTime - dt);
@@ -254,7 +270,7 @@ static void updateHands()
     }
 }
 
-static void updateGates()
+static void gatesSystemUpdate()
 {
     if (game.state != STATE_PLAYING)
     {
@@ -269,7 +285,6 @@ static void updateGates()
         spawnGate();
     }
 
-    Entity *handsEntity = prayEntityLookup(type(Hands));
     Vector2 handsPosition = getComponent(handsEntity, Transform2D)->position;
 
     prayForEach(entity, type(Gate), type(Transform2D))
@@ -304,7 +319,7 @@ static void updateGates()
 
 // ---------------------------------------------------------------- Drawing
 
-static void drawChapel()
+static void chapelSystemRender()
 {
     DrawRectangleGradientV(0, 0, (int)WORLD_WIDTH, (int)FLOOR_Y, WALL_TOP, WALL_BOTTOM);
 
@@ -328,7 +343,7 @@ static void drawChapel()
     }
 }
 
-static void drawGates()
+static void gatesSystemRender()
 {
     prayForEach(entity, type(Gate))
     {
@@ -456,11 +471,10 @@ static void drawPrayingHands(Pose pose, float flap)
     }
 }
 
-static void drawHands()
+static void handsSystemRender()
 {
-    Entity *entity = prayEntityLookup(type(Hands));
-    auto transform = getComponent(entity, Transform2D);
-    float flap = getComponent(entity, Hands)->flapTime / 0.25f;
+    auto transform = getComponent(handsEntity, Transform2D);
+    float flap = getComponent(handsEntity, Hands)->flapTime / 0.25f;
 
     if (game.state == STATE_READY || game.state == STATE_PLAYING)
     {
@@ -478,7 +492,7 @@ static void drawText(const char *text, float y, int fontSize, Color color)
     DrawText(text, (int)x, (int)y, fontSize, color);
 }
 
-static void drawHud()
+static void hudSystemRender()
 {
     if (game.state == STATE_READY)
     {
@@ -508,15 +522,44 @@ static void initScene(SystemsContext *systems, void *params)
 {
     // Systems run in the order they are registered. The game state goes first so
     // that the press that starts a run is also the first flap
-    praySystemsRegister(systems, (System){.name = "Game", .gameUpdate = updateGame});
-    praySystemsRegister(systems, (System){.name = "Hands", .gameUpdate = updateHands});
-    praySystemsRegister(systems, (System){.name = "Gates", .gameUpdate = updateGates});
-    praySystemsRegister(systems, (System){.name = "Chapel", .renderUpdateWorldSpace = drawChapel});
-    praySystemsRegister(systems, (System){.name = "Draw Gates", .renderUpdateWorldSpace = drawGates});
-    praySystemsRegister(systems, (System){.name = "Draw Hands", .renderUpdateWorldSpace = drawHands});
-    praySystemsRegister(systems, (System){.name = "HUD", .renderUpdateWorldSpace = drawHud});
-
-    startRun(STATE_READY);
+    praySystemsRegister(systems,
+                        (System){
+                            .name = "Game",
+                            .start = gameSystemStart,
+                            .gameUpdate = gameSystemUpdate,
+                        });
+    praySystemsRegister(systems,
+                        (System){
+                            .name = "Hands",
+                            .init = handsSystemInit,
+                            .destroy = handsSystemDestroy,
+                            .gameUpdate = handsSystemUpdate,
+                        });
+    praySystemsRegister(systems,
+                        (System){
+                            .name = "Gates",
+                            .gameUpdate = gatesSystemUpdate,
+                        });
+    praySystemsRegister(systems,
+                        (System){
+                            .name = "Chapel",
+                            .renderUpdateWorldSpace = chapelSystemRender,
+                        });
+    praySystemsRegister(systems,
+                        (System){
+                            .name = "Draw Gates",
+                            .renderUpdateWorldSpace = gatesSystemRender,
+                        });
+    praySystemsRegister(systems,
+                        (System){
+                            .name = "Draw Hands",
+                            .renderUpdateWorldSpace = handsSystemRender,
+                        });
+    praySystemsRegister(systems,
+                        (System){
+                            .name = "HUD",
+                            .renderUpdateWorldSpace = hudSystemRender,
+                        });
 }
 
 int main()

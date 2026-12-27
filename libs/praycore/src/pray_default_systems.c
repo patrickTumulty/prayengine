@@ -85,7 +85,7 @@ void prayRenderSprite2D(Entity *entity)
     }
 }
 
-static void renderUpdate()
+static void sprite2DSystemRender()
 {
     prayForEach(entity, type(Sprite2D))
     {
@@ -97,7 +97,7 @@ static void registerSprite2DSystem(SystemsContext *context)
 {
     System sprite2dSystem = {
         .name = "Sprite 2D System",
-        .renderUpdateWorldSpace = renderUpdate,
+        .renderUpdateWorldSpace = sprite2DSystemRender,
     };
     praySystemsRegister(context, sprite2dSystem);
 }
