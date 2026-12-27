@@ -136,15 +136,13 @@ static void setState(GameState state)
     game.stateTime = 0;
 }
 
-static Entity *spawnEntity(const component_id *componentIDs, u32 componentIDsCount)
+static void addToWorld(Entity *entity)
 {
-    Entity *entity = prayEntityNew(componentIDs, componentIDsCount);
     if (entity == nullptr || prayEntityRegister(entity) != RC_OK)
     {
         lfLogError("Unable to create entity");
         exit(EXIT_FAILURE);
     }
-    return entity;
 }
 
 static void destroyEntity(Entity *entity)
@@ -168,7 +166,8 @@ static Rectangle candleRectangle(Vector2 position, const Gate *gate)
 static void spawnGate()
 {
     int hour = game.score / CANDLES_PER_HOUR;
-    Entity *entity = spawnEntity(C(componentid(Transform2D), componentid(Gate)), 2);
+    Entity *entity = prayEntityNew(type(Transform2D), type(Gate));
+    addToWorld(entity);
     auto gate = getComponent(entity, Gate);
     gate->gapHeight = MAX(MIN_GAP, START_GAP - ((float) hour * 12));
     gate->swayHeight = MIN(45, (float) hour * 15); // Gaps hold still during the first hour
@@ -182,13 +181,14 @@ static void startRun(GameState state)
 {
     llist_t entities;
     lnode_t *node = nullptr;
-    prayEntityLookupAll(&entities, C(componentid(Transform2D)), 1);
+    prayEntityLookupAll(&entities, type(Transform2D));
     while ((node = llist_pop_front(&entities)) != nullptr) // Popping makes it safe to destroy the entity
     {
         destroyEntity(LLIST_GET_ENTRY(node, Entity));
     }
 
-    Entity *hands = spawnEntity(C(componentid(Transform2D), componentid(Hands)), 2);
+    Entity *hands = prayEntityNew(type(Transform2D), type(Hands));
+    addToWorld(hands);
     getComponent(hands, Transform2D)->position = VEC2(HANDS_X, WORLD_HEIGHT * 0.45f);
 
     game.distance = 0;
@@ -221,7 +221,7 @@ static void updateGame()
 
 static void updateHands()
 {
-    Entity *entity = prayEntityLookup(C(componentid(Hands)), 1);
+    Entity *entity = prayEntityLookup(type(Hands));
     auto hands = getComponent(entity, Hands);
     auto transform = getComponent(entity, Transform2D);
     float dt = frameTime();
@@ -275,12 +275,12 @@ static void updateGates()
         spawnGate();
     }
 
-    Entity *handsEntity = prayEntityLookup(C(componentid(Hands)), 1);
+    Entity *handsEntity = prayEntityLookup(type(Hands));
     Vector2 handsPosition = getComponent(handsEntity, Transform2D)->position;
 
     llist_t gates;
     lnode_t *node = nullptr;
-    prayEntityLookupAll(&gates, C(componentid(Gate), componentid(Transform2D)), 2);
+    prayEntityLookupAll(&gates, type(Gate), type(Transform2D));
     while ((node = llist_pop_front(&gates)) != nullptr)
     {
         Entity *entity = LLIST_GET_ENTRY(node, Entity);
@@ -342,7 +342,7 @@ static void drawGates()
 {
     llist_t gates;
     lnode_t *node = nullptr;
-    prayEntityLookupAll(&gates, C(componentid(Gate)), 1);
+    prayEntityLookupAll(&gates, type(Gate));
     LLIST_FOR_EACH(&gates, node)
     {
         Entity *entity = LLIST_GET_ENTRY(node, Entity);
@@ -460,7 +460,7 @@ static void drawPrayingHands(Pose pose, float flap)
 
 static void drawHands()
 {
-    Entity *entity = prayEntityLookup(C(componentid(Hands)), 1);
+    Entity *entity = prayEntityLookup(type(Hands));
     auto transform = getComponent(entity, Transform2D);
     float flap = getComponent(entity, Hands)->flapTime / 0.25f;
 

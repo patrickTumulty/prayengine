@@ -73,12 +73,12 @@ rc_t prayEntityUnregister(Entity *entity)
     return RC_OK;
 }
 
-Entity *prayEntityLookup(const component_id *componentIDs, u32 componentIDsCount)
+Entity *prayEntityLookupTypes(const type_t *const *types, u32 typesCount)
 {
     for (i32 i = 0; i < array_list_get_length(entityList); i++)
     {
         Entity *entity = array_list_get_ptr(entityList, i);
-        if (prayEntityHasComponents(entity, componentIDs, componentIDsCount))
+        if (prayEntityHasTypes(entity, types, typesCount))
         {
             return entity;
         }
@@ -94,17 +94,17 @@ Entity *prayEntityLookup(const component_id *componentIDs, u32 componentIDsCount
  * entities while still iterating over an earlier result.
  *
  * @param[[out]] llist list of matching entities
- * @param[[in]] componentIDs component ids
- * @param[[in]] componentIDsCount component ids count
+ * @param[[in]] types component types
+ * @param[[in]] typesCount number of types
  * @return RC_OK if successful
  */
-rc_t prayEntityLookupAll(llist_t *llist, const component_id *componentIDs, u32 componentIDsCount)
+rc_t prayEntityLookupAllTypes(llist_t *llist, const type_t *const *types, u32 typesCount)
 {
     llist_init(llist);
     for (i32 i = 0; i < array_list_get_length(entityList); i++)
     {
         Entity *entity = array_list_get_ptr(entityList, i);
-        if (prayEntityHasComponents(entity, componentIDs, componentIDsCount))
+        if (prayEntityHasTypes(entity, types, typesCount))
         {
             llist_init_node(&entity->lnode, entity);
             llist_append(llist, &entity->lnode);

@@ -3,6 +3,7 @@
 #include "common_types.h"
 #include "common_utils.h"
 #include "linked_list.h"
+#include "logging_facade.h"
 #include "pray_component.h"
 #include "tmem.h"
 #include <stddef.h>
@@ -15,19 +16,20 @@ static u64 alignUp(u64 value)
     return (value + alignment - 1) / alignment * alignment;
 }
 
-Entity *prayEntityNew(const component_id *componentIDs, u32 componentIDsCount)
+Entity *prayEntityNewFromTypes(const type_t *const *types, u32 typesCount)
 {
     // First pass: work out how much memory is needed
     u32 offsetsLen = 0;
     u64 componentsSize = 0;
-    for (u32 i = 0; i < componentIDsCount; i++)
+    for (u32 i = 0; i < typesCount; i++)
     {
         ComponentInitializer compInitializer = {};
-        if (prayComponentGetInitializer(componentIDs[i], &compInitializer) != RC_OK)
+        if (prayComponentGetInitializer(types[i], &compInitializer) != RC_OK)
         {
+            lfLogWarn("%s is not a registered component", types[i] == nullptr ? "nullptr" : types[i]->name);
             continue;
         }
-        offsetsLen = MAX(offsetsLen, componentIDs[i] + 1);
+        offsetsLen = MAX(offsetsLen, types[i]->runtimeId + 1);
         componentsSize += alignUp(compInitializer.size);
     }
 
@@ -50,19 +52,19 @@ Entity *prayEntityNew(const component_id *componentIDs, u32 componentIDsCount)
     llist_init_node(&newEntity->lnode, newEntity);
 
     // Second pass: place and initialize each component
-    for (u32 i = 0; i < componentIDsCount; i++)
+    for (u32 i = 0; i < typesCount; i++)
     {
-        component_id componentID = componentIDs[i];
         ComponentInitializer compInitializer = {};
-        if (prayComponentGetInitializer(componentID, &compInitializer) != RC_OK)
+        if (prayComponentGetInitializer(types[i], &compInitializer) != RC_OK)
         {
             continue;
         }
-        if (newEntity->componentOffsets[componentID] != 0)
+        runtime_id runtimeID = types[i]->runtimeId;
+        if (newEntity->componentOffsets[runtimeID] != 0)
         {
             continue; // Listed more than once
         }
-        newEntity->componentOffsets[componentID] = (u32) offset;
+        newEntity->componentOffsets[runtimeID] = (u32) offset;
         newEntity->componentCount++;
         if (compInitializer.initialize != nullptr)
         {
@@ -82,15 +84,16 @@ Entity *prayEntityNew(const component_id *componentIDs, u32 componentIDsCount)
  */
 Entity *prayEntityFree(Entity *entity)
 {
-    for (component_id id = 0; id < entity->componentOffsetsLen; id++)
+    for (runtime_id id = 1; id < entity->componentOffsetsLen; id++)
     {
-        void *component = prayEntityGetComponent(entity, id);
+        type_t *type = prayComponentFindByRuntimeId(id);
+        void *component = prayEntityGetComponent(entity, type);
         if (component == nullptr)
         {
             continue;
         }
         ComponentInitializer compInitializer = {};
-        if (prayComponentGetInitializer(id, &compInitializer) != RC_OK)
+        if (prayComponentGetInitializer(type, &compInitializer) != RC_OK)
         {
             continue;
         }
@@ -103,28 +106,28 @@ Entity *prayEntityFree(Entity *entity)
     return nullptr;
 }
 
-void *prayEntityGetComponent(Entity *entity, component_id componentID)
+void *prayEntityGetComponent(Entity *entity, const type_t *type)
 {
-    if (entity == nullptr || componentID >= entity->componentOffsetsLen)
+    if (entity == nullptr || type == nullptr || type->runtimeId >= entity->componentOffsetsLen)
     {
         return nullptr;
     }
-    u32 offset = entity->componentOffsets[componentID];
+    u32 offset = entity->componentOffsets[type->runtimeId];
     return offset == 0 ? nullptr : (u8 *) entity + offset;
 }
 
 /**
  * @brief Check that an entity has all of the given components
  */
-bool prayEntityHasComponents(const Entity *entity, const component_id *componentIDs, u32 componentIDsCount)
+bool prayEntityHasTypes(const Entity *entity, const type_t *const *types, u32 typesCount)
 {
     if (entity == nullptr)
     {
         return false;
     }
-    for (u32 i = 0; i < componentIDsCount; i++)
+    for (u32 i = 0; i < typesCount; i++)
     {
-        component_id id = componentIDs[i];
+        runtime_id id = types[i]->runtimeId;
         if (id >= entity->componentOffsetsLen || entity->componentOffsets[id] == 0)
         {
             return false;
@@ -137,11 +140,11 @@ bool prayEntityHasComponents(const Entity *entity, const component_id *component
  * @brief Look up several components at once. Pointers for components that the
  * entity doesn't have are left untouched.
  */
-void prayEntityGetComponents(Entity *entity, ComponentIDRef *refMap, u32 refMapLen)
+void prayEntityGetComponents(Entity *entity, ComponentRef *refMap, u32 refMapLen)
 {
     for (u32 i = 0; i < refMapLen; i++)
     {
-        void *component = prayEntityGetComponent(entity, refMap[i].componentID);
+        void *component = prayEntityGetComponent(entity, refMap[i].type);
         if (component != nullptr)
         {
             *refMap[i].ptr = component;

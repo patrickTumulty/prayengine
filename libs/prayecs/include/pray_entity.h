@@ -4,16 +4,17 @@
 
 #include "common_type.h"
 #include "linked_list.h"
+#include "pray_component.h"
 
 typedef struct
 {
-    component_id componentID;
+    const type_t *type;
     void **ptr;
-} ComponentIDRef;
+} ComponentRef;
 
-#define CID_REF_MAP_LEN(REFMAP) (sizeof(REFMAP) / sizeof(ComponentIDRef))
-#define CID_REF(CID, PTR) \
-    (ComponentIDRef) { (CID), (void **) (PTR) }
+#define COMPONENT_REF_MAP_LEN(REFMAP) (sizeof(REFMAP) / sizeof(ComponentRef))
+#define COMPONENT_REF(TYPE, PTR) \
+    (ComponentRef) { (TYPE), (void **) (PTR) }
 
 #define ENTITY_NOT_REGISTERED (-1)
 
@@ -22,7 +23,7 @@ typedef struct
  *
  *   | Entity | componentOffsets[componentOffsetsLen] | component | component | ...
  *
- * componentOffsets is indexed by component id and holds the byte offset of that
+ * componentOffsets is indexed by runtime id and holds the byte offset of that
  * component from the start of the entity, or 0 if the entity doesn't have it.
  * This makes looking up a component a single array access.
  */
@@ -36,13 +37,21 @@ typedef struct
     u32 componentOffsets[];
 } Entity;
 
-Entity *prayEntityNew(const component_id *componentIDs, u32 componentIDsCount);
-Entity *prayEntityFree(Entity *entity);
-void *prayEntityGetComponent(Entity *entity, component_id componentID);
-bool prayEntityHasComponents(const Entity *entity, const component_id *componentIDs, u32 componentIDsCount);
-void prayEntityGetComponents(Entity *entity, ComponentIDRef *refMap, u32 refMapLen);
+/*
+ * Variadic versions of the functions below. Pass type handles, for example:
+ *
+ * Entity *entity = prayEntityNew(type(Transform2D), type(Sprite2D));
+ */
+#define prayEntityNew(...) prayEntityNewFromTypes(PRAY_TYPES(__VA_ARGS__))
+#define prayEntityHasComponents(ENTITY, ...) prayEntityHasTypes((ENTITY), PRAY_TYPES(__VA_ARGS__))
 
-#define getComponent(ENTITY, TYPE) ((TYPE *) prayEntityGetComponent((ENTITY), componentid(TYPE)))
-#define hasComponent(ENTITY, TYPE) (prayEntityGetComponent((ENTITY), componentid(TYPE)) != nullptr)
+Entity *prayEntityNewFromTypes(const type_t *const *types, u32 typesCount);
+Entity *prayEntityFree(Entity *entity);
+void *prayEntityGetComponent(Entity *entity, const type_t *type);
+bool prayEntityHasTypes(const Entity *entity, const type_t *const *types, u32 typesCount);
+void prayEntityGetComponents(Entity *entity, ComponentRef *refMap, u32 refMapLen);
+
+#define getComponent(ENTITY, TYPE) ((TYPE *) prayEntityGetComponent((ENTITY), type(TYPE)))
+#define hasComponent(ENTITY, TYPE) (prayEntityGetComponent((ENTITY), type(TYPE)) != nullptr)
 
 #endif // ENTITY_H

@@ -6,28 +6,28 @@
 #include "logging_facade.h"
 
 /*
- * Component initializers indexed by component id. The first entry stays empty
- * because COMPONENT_ID_INVALID is 0.
+ * Component initializers indexed by runtime id. The first entry stays empty
+ * because RUNTIME_ID_INVALID is 0.
  */
 static array_list_t components = nullptr;
 
-static ComponentInitializer *findComponentInitializer(component_id componentID)
+static ComponentInitializer *findComponentInitializer(runtime_id runtimeID)
 {
-    if (componentID > INT32_MAX)
+    if (runtimeID > INT32_MAX)
     {
         return nullptr;
     }
-    ComponentInitializer *compInitializer = array_list_get_element(components, (i32) componentID);
-    if (compInitializer == nullptr || compInitializer->id == COMPONENT_ID_INVALID)
+    ComponentInitializer *compInitializer = array_list_get_element(components, (i32) runtimeID);
+    if (compInitializer == nullptr || compInitializer->type == nullptr)
     {
         return nullptr;
     }
     return compInitializer;
 }
 
-rc_t prayComponentGetInitializer(component_id componentID, ComponentInitializer *componentInitialzer)
+rc_t prayComponentGetInitializer(const type_t *type, ComponentInitializer *componentInitialzer)
 {
-    ComponentInitializer *compInitializer = findComponentInitializer(componentID);
+    ComponentInitializer *compInitializer = findComponentInitializer(type == nullptr ? RUNTIME_ID_INVALID : type->runtimeId);
     if (compInitializer == nullptr)
     {
         return RC_NOT_FOUND;
@@ -41,35 +41,35 @@ rc_t prayComponentGetInitializer(component_id componentID, ComponentInitializer 
  * searches every component, so look each type id up once and keep the result.
  *
  * @param[[in]] typeID type id
- * @return component id or COMPONENT_ID_INVALID if there is no such component
+ * @return type handle or nullptr if there is no such component
  */
-component_id prayComponentFindByTypeId(type_id typeID)
+type_t *prayComponentFindByTypeId(type_id typeID)
 {
     for (i32 i = 1; i < array_list_get_length(components); i++)
     {
         ComponentInitializer *compInitializer = array_list_get_element(components, i);
         if (compInitializer->type->id == typeID)
         {
-            return compInitializer->id;
+            return compInitializer->type;
         }
     }
-    return COMPONENT_ID_INVALID;
+    return nullptr;
 }
 
 /**
- * @brief Get the type id of a component. Meant for saving data.
+ * @brief Find a component by its runtime id
  *
- * @param[[in]] componentID component id
- * @return type id or TYPE_ID_INVALID if there is no such component
+ * @param[[in]] runtimeID runtime id
+ * @return type handle or nullptr if there is no such component
  */
-type_id prayComponentGetTypeId(component_id componentID)
+type_t *prayComponentFindByRuntimeId(runtime_id runtimeID)
 {
-    ComponentInitializer *compInitializer = findComponentInitializer(componentID);
-    return compInitializer == nullptr ? TYPE_ID_INVALID : compInitializer->type->id;
+    ComponentInitializer *compInitializer = findComponentInitializer(runtimeID);
+    return compInitializer == nullptr ? nullptr : compInitializer->type;
 }
 
 /**
- * @brief Register a component and assign its component id
+ * @brief Register a component and assign its runtime id
  *
  * @param[[in,out]] type type. REGISTER_TYPE must have been called for it
  * @param[[in]] componentSize component size in bytes
@@ -85,17 +85,17 @@ rc_t prayComponentRegister(type_t *type,
                            Consumer initCallback,
                            Consumer deinitCallback)
 {
-    if (type == nullptr || type->id == TYPE_ID_INVALID || type->componentId != COMPONENT_ID_INVALID)
+    if (type == nullptr || type->id == TYPE_ID_INVALID || type->runtimeId != RUNTIME_ID_INVALID)
     {
         return RC_BAD_INPUT_ARG;
     }
 
-    component_id existing = prayComponentFindByTypeId(type->id);
-    if (existing != COMPONENT_ID_INVALID)
+    type_t *existing = prayComponentFindByTypeId(type->id);
+    if (existing != nullptr)
     {
         lfLogError("Components %s and %s have the same type id. Rename one of them",
                    type->name,
-                   findComponentInitializer(existing)->type->name);
+                   existing->name);
         return RC_NOT_ALLOWED;
     }
 
@@ -106,7 +106,6 @@ rc_t prayComponentRegister(type_t *type,
     }
 
     ComponentInitializer compInitializer = {
-        .id = (component_id) array_list_get_length(components),
         .type = type,
         .size = componentSize,
         .initialize = initCallback,
@@ -115,7 +114,7 @@ rc_t prayComponentRegister(type_t *type,
     rc_t rc = array_list_append(components, &compInitializer);
     RETURN_IF_ERROR(rc);
 
-    type->componentId = compInitializer.id;
+    type->runtimeId = (runtime_id) array_list_get_length(components) - 1;
     return RC_OK;
 }
 
@@ -129,7 +128,7 @@ void prayComponentDestroy()
     for (i32 i = 1; i < array_list_get_length(components); i++)
     {
         ComponentInitializer *compInitializer = array_list_get_element(components, i);
-        compInitializer->type->componentId = COMPONENT_ID_INVALID;
+        compInitializer->type->runtimeId = RUNTIME_ID_INVALID;
     }
     array_list_free(components);
     components = nullptr;

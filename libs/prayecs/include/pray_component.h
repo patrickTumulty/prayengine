@@ -6,23 +6,22 @@
 #include "common_types.h"
 
 /*
- * Simple macro for inline definition of component ids
+ * Expands a list of type handles to two arguments: an array and its length.
  */
-#define C(...) \
-    (component_id[]) { __VA_ARGS__ }
+#define PRAY_TYPES(...) \
+    (const type_t *[]) {__VA_ARGS__}, (sizeof((const type_t *[]) {__VA_ARGS__}) / sizeof(const type_t *))
 
 typedef struct
 {
-    component_id id;
     type_t *type;
     u64 size;
     Consumer initialize;
     Consumer deinitialize;
 } ComponentInitializer;
 
-rc_t prayComponentGetInitializer(component_id componentID, ComponentInitializer *componentInitialzer);
-component_id prayComponentFindByTypeId(type_id typeID);
-type_id prayComponentGetTypeId(component_id componentID);
+rc_t prayComponentGetInitializer(const type_t *type, ComponentInitializer *componentInitialzer);
+type_t *prayComponentFindByTypeId(type_id typeID);
+type_t *prayComponentFindByRuntimeId(runtime_id runtimeID);
 rc_t prayComponentRegister(type_t *type,
                            u64 componentSize,
                            Consumer initCallback,
@@ -30,6 +29,6 @@ rc_t prayComponentRegister(type_t *type,
 void prayComponentInit();
 void prayComponentDestroy();
 
-#define registerComponent(TYPE, INIT, DEINIT) prayComponentRegister(&type(TYPE), sizeof(TYPE), INIT, DEINIT)
+#define registerComponent(TYPE, INIT, DEINIT) prayComponentRegister(type(TYPE), sizeof(TYPE), INIT, DEINIT)
 
 #endif // PRAY_COMPONENTS_H

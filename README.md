@@ -25,14 +25,21 @@ The tests need [CUnit](https://cunit.sourceforge.net/). Turn them off with `-DBU
 
 If you cloned before the submodules moved to `extern/`, run `git submodule update --init` after pulling.
 
-## Type IDs and Component IDs
+## Components and Types
 
-| | Used for | Same on every run |
-| --- | --- | --- |
-| `typeid(T)` | Identifying a type in saved data. It is a hash of the type's name | Yes |
-| `componentid(T)` | Finding components in entities. It is an array index | No |
+Engine functions take type handles, written `type(T)`:
 
-To save a component, write its type ID. When loading, call `prayComponentFindByTypeId` to get the current component ID.
+```c
+Entity *entity = prayEntityNew(type(Transform2D), type(Sprite2D));
+prayEntityRegister(entity);
+
+llist_t entities;
+prayEntityLookupAll(&entities, type(Transform2D), type(Sprite2D));
+
+Transform2D *transform = getComponent(entity, Transform2D);
+```
+
+To identify a component in a save file, write `typeid(T)`. It is a hash of the type's name, so it is the same on every run. When loading, `prayComponentFindByTypeId` turns it back into a type handle. Types also have a runtime ID, which the engine uses for fast lookups. It can change between runs, so never save it.
 
 ## Example
 

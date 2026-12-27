@@ -83,39 +83,39 @@ void registerComponentTest()
     type_t collision = {.name = "Collision", .id = typeid(HealthComponent)};
     rc = prayComponentRegister(&collision, 4, nullptr, nullptr);
     CU_ASSERT_EQUAL(rc, RC_NOT_ALLOWED);
-    CU_ASSERT_EQUAL(collision.componentId, COMPONENT_ID_INVALID);
+    CU_ASSERT_EQUAL(collision.runtimeId, RUNTIME_ID_INVALID);
 
     ComponentInitializer ci = {};
-    rc = prayComponentGetInitializer(COMPONENT_ID_INVALID, &ci);
+    rc = prayComponentGetInitializer(&collision, &ci);
     CU_ASSERT_EQUAL(rc, RC_NOT_FOUND);
-    rc = prayComponentGetInitializer(UINT32_MAX, &ci);
+    rc = prayComponentGetInitializer(nullptr, &ci);
     CU_ASSERT_EQUAL(rc, RC_NOT_FOUND);
 
-    rc = prayComponentGetInitializer(componentid(PlayerComponent), &ci);
+    rc = prayComponentGetInitializer(type(PlayerComponent), &ci);
     CU_ASSERT_EQUAL(rc, RC_OK);
-    CU_ASSERT_EQUAL(ci.id, componentid(PlayerComponent));
+    CU_ASSERT_PTR_EQUAL(ci.type, type(PlayerComponent));
     CU_ASSERT_EQUAL(ci.size, sizeof(PlayerComponent));
     CU_ASSERT_PTR_NOT_NULL(ci.initialize);
     CU_ASSERT_PTR_EQUAL(ci.initialize, initPlayer);
     CU_ASSERT_PTR_NULL(ci.deinitialize);
 
-    rc = prayComponentGetInitializer(componentid(TransformComponent), &ci);
+    rc = prayComponentGetInitializer(type(TransformComponent), &ci);
     CU_ASSERT_EQUAL(rc, RC_OK);
-    CU_ASSERT_EQUAL(ci.id, componentid(TransformComponent));
+    CU_ASSERT_PTR_EQUAL(ci.type, type(TransformComponent));
     CU_ASSERT_EQUAL(ci.size, sizeof(TransformComponent));
     CU_ASSERT_PTR_NULL(ci.initialize);
     CU_ASSERT_PTR_NULL(ci.deinitialize);
 
-    rc = prayComponentGetInitializer(componentid(HealthComponent), &ci);
+    rc = prayComponentGetInitializer(type(HealthComponent), &ci);
     CU_ASSERT_EQUAL(rc, RC_OK);
-    CU_ASSERT_EQUAL(ci.id, componentid(HealthComponent));
+    CU_ASSERT_PTR_EQUAL(ci.type, type(HealthComponent));
     CU_ASSERT_EQUAL(ci.size, sizeof(HealthComponent));
     CU_ASSERT_PTR_NULL(ci.initialize);
     CU_ASSERT_PTR_NULL(ci.deinitialize);
 
-    rc = prayComponentGetInitializer(componentid(WorldComponent), &ci);
+    rc = prayComponentGetInitializer(type(WorldComponent), &ci);
     CU_ASSERT_EQUAL(rc, RC_OK);
-    CU_ASSERT_EQUAL(ci.id, componentid(WorldComponent));
+    CU_ASSERT_PTR_EQUAL(ci.type, type(WorldComponent));
     CU_ASSERT_EQUAL(ci.size, sizeof(WorldComponent));
     CU_ASSERT_PTR_NOT_NULL(ci.initialize);
     CU_ASSERT_PTR_EQUAL(ci.initialize, initWorld);
@@ -133,7 +133,7 @@ void initDeinitComponents()
     registerTestComponents();
 
     ComponentInitializer componentInitializer = {0};
-    rc_t rc = prayComponentGetInitializer(componentid(PlayerComponent), &componentInitializer);
+    rc_t rc = prayComponentGetInitializer(type(PlayerComponent), &componentInitializer);
     CU_ASSERT_EQUAL_FATAL(rc, RC_OK);
 
     PlayerComponent *playerComponent = tmemcalloc(1, componentInitializer.size);
@@ -147,7 +147,7 @@ void initDeinitComponents()
 
     tmemfree(playerComponent);
 
-    rc = prayComponentGetInitializer(componentid(WorldComponent), &componentInitializer);
+    rc = prayComponentGetInitializer(type(WorldComponent), &componentInitializer);
     CU_ASSERT_EQUAL_FATAL(rc, RC_OK);
 
     WorldComponent *worldComponent = tmemcalloc(1, componentInitializer.size);
@@ -181,23 +181,23 @@ void typeIdTest()
     CU_ASSERT_EQUAL(typeid(PlayerComponent), 0xF95D258F);
     CU_ASSERT_EQUAL(typeid(HealthComponent), 0xBDD8D10A);
 
-    // Component ids follow registration order. Type ids don't
+    // Runtime ids follow registration order. Type ids don't
     type_id savedID = typeid(HealthComponent);
     registerComponent(PlayerComponent, nullptr, nullptr);
     registerComponent(HealthComponent, nullptr, nullptr);
-    CU_ASSERT_EQUAL(componentid(PlayerComponent), 1);
-    CU_ASSERT_EQUAL(componentid(HealthComponent), 2);
-    CU_ASSERT_EQUAL(prayComponentGetTypeId(componentid(HealthComponent)), savedID);
+    CU_ASSERT_EQUAL(type(PlayerComponent)->runtimeId, 1);
+    CU_ASSERT_EQUAL(type(HealthComponent)->runtimeId, 2);
+    CU_ASSERT_PTR_EQUAL(prayComponentFindByRuntimeId(2), type(HealthComponent));
     prayComponentDestroy();
-    CU_ASSERT_EQUAL(componentid(HealthComponent), COMPONENT_ID_INVALID);
+    CU_ASSERT_EQUAL(type(HealthComponent)->runtimeId, RUNTIME_ID_INVALID);
 
     // As if the game was started again with a different registration order
     registerComponent(HealthComponent, nullptr, nullptr);
     registerComponent(PlayerComponent, nullptr, nullptr);
-    CU_ASSERT_EQUAL(componentid(HealthComponent), 1);
-    CU_ASSERT_EQUAL(prayComponentFindByTypeId(savedID), componentid(HealthComponent));
-    CU_ASSERT_EQUAL(prayComponentFindByTypeId(typeid(WorldComponent)), COMPONENT_ID_INVALID);
-    CU_ASSERT_EQUAL(prayComponentGetTypeId(COMPONENT_ID_INVALID), TYPE_ID_INVALID);
+    CU_ASSERT_EQUAL(type(HealthComponent)->runtimeId, 1);
+    CU_ASSERT_PTR_EQUAL(prayComponentFindByTypeId(savedID), type(HealthComponent));
+    CU_ASSERT_PTR_NULL(prayComponentFindByTypeId(typeid(WorldComponent)));
+    CU_ASSERT_PTR_NULL(prayComponentFindByRuntimeId(RUNTIME_ID_INVALID));
     prayComponentDestroy();
 }
 
@@ -217,5 +217,5 @@ void registerComponentsTests()
     CU_pSuite suite = CU_add_suite("Pray Components Test", initTests, nullptr);
     CU_add_test(suite, "Register Components", registerComponentTest);
     CU_add_test(suite, "Init/Deinit Components", initDeinitComponents);
-    CU_add_test(suite, "Type Ids and Component Ids", typeIdTest);
+    CU_add_test(suite, "Type Ids and Runtime Ids", typeIdTest);
 }
