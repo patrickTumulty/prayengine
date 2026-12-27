@@ -46,7 +46,7 @@ static void pmapCalcLoadFactor(PMapInternal *internal)
 //     }
 // }
 
-static Rc findUnsetEntry(PMapInternal *internal, u32 key, PMapEntry **entryOut)
+static rc_t findUnsetEntry(PMapInternal *internal, u32 key, PMapEntry **entryOut)
 {
     u32 counter = 0;
     u32 insertIndex = key % internal->entriesLen;
@@ -67,7 +67,7 @@ static Rc findUnsetEntry(PMapInternal *internal, u32 key, PMapEntry **entryOut)
     return RC_NOT_FOUND;
 }
 
-Rc pmapNew(PMap *pmap)
+rc_t pmapNew(PMap *pmap)
 {
     PMapInternal *internal = tmemcalloc(1, sizeof(PMapInternal));
     if (internal == nullptr)
@@ -87,13 +87,13 @@ Rc pmapNew(PMap *pmap)
     return RC_OK;
 }
 
-static Rc pmapPutInternal(PMapInternal *internal, u32 key, void *value)
+static rc_t pmapPutInternal(PMapInternal *internal, u32 key, void *value)
 {
     PMapEntry *entry = nullptr;
-    Rc rc = findUnsetEntry(internal, key, &entry);
+    rc_t rc = findUnsetEntry(internal, key, &entry);
     if (entry == nullptr || rc != RC_OK)
     {
-        return RC_BAD_PARAM;
+        return RC_BAD_INPUT_ARG;
     }
     entry->key = key;
     entry->value = value;
@@ -102,7 +102,7 @@ static Rc pmapPutInternal(PMapInternal *internal, u32 key, void *value)
     return RC_OK;
 }
 
-static Rc pmapResize(PMapInternal *internal, u32 increase)
+static rc_t pmapResize(PMapInternal *internal, u32 increase)
 {
     PMapEntry *newEntries = tmemcalloc(1, sizeof(PMapEntry) * (internal->entriesLen + increase));
     if (newEntries == nullptr)
@@ -120,7 +120,7 @@ static Rc pmapResize(PMapInternal *internal, u32 increase)
         {
             continue;
         }
-        Rc rc = pmapPutInternal(internal, entry->key, entry->value);
+        rc_t rc = pmapPutInternal(internal, entry->key, entry->value);
         if (rc != RC_OK)
         {
             /*
@@ -155,9 +155,9 @@ static PMapEntry *findEntry(PMapInternal *internal, u32 key)
 }
 
 
-Rc pmapPut(PMap *pmap, u32 key, void *value)
+rc_t pmapPut(PMap *pmap, u32 key, void *value)
 {
-    Rc rc = RC_OK;
+    rc_t rc = RC_OK;
     PMapInternal *internal = getInternal(pmap);
     if (internal->loadFactor >= PMAP_CRITICAL_LOAD_FACTOR)
     {
@@ -208,7 +208,7 @@ void *pmapRemove(PMap *pmap, u32 key)
     return value;
 }
 
-Rc pmapClear(PMap *pmap)
+rc_t pmapClear(PMap *pmap)
 {
     PMapInternal *internal = getInternal(pmap);
     for (int i = 0; i < internal->entriesLen; i++)
@@ -222,7 +222,7 @@ Rc pmapClear(PMap *pmap)
     return RC_OK;
 }
 
-Rc pmapFree(PMap *pmap)
+rc_t pmapFree(PMap *pmap)
 {
     pmap->size = 0;
     PMapInternal *internal = getInternal(pmap);
@@ -231,11 +231,11 @@ Rc pmapFree(PMap *pmap)
     return RC_OK;
 }
 
-Rc pmapGetKeys(PMap *pmap, u32 *keysArray, u32 keysArrayLen, u32 *totalKeys)
+rc_t pmapGetKeys(PMap *pmap, u32 *keysArray, u32 keysArrayLen, u32 *totalKeys)
 {
     if (keysArrayLen < pmap->size)
     {
-        return RC_BAD_PARAM;
+        return RC_BAD_INPUT_ARG;
     }
     PMapInternal *internal = getInternal(pmap);
     int keyIdx = 0;

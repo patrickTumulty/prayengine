@@ -1,6 +1,9 @@
 [submodule "libs/thirdparty/raylib"]
-	path = libs/thirdparty/raylib
+	path = extern/raylib
 	url = git@github.com:raysan5/raylib.git
 [submodule "libs/thirdparty/SDL_GameControllerDB"]
-	path = libs/thirdparty/SDL_GameControllerDB
+	path = extern/SDL_GameControllerDB
 	url = git@github.com:mdqinc/SDL_GameControllerDB.git
+[submodule "extern/crox"]
+	path = extern/crox
+	url = https://github.com/patrickTumulty/crox.git

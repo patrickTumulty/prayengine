@@ -1,7 +1,7 @@
 
 #include "common_future.h"
 
-void futureComplete(FutureContext *future, Rc futureRc)
+void futureComplete(FutureContext *future, rc_t futureRc)
 {
     if (future == nullptr)
     {

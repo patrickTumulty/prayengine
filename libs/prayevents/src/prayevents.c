@@ -1,17 +1,19 @@
 
 #include "prayevents.h"
 #include "common_types.h"
+#include "array_list.h"
 #include "linked_list.h"
 #include "logging_facade.h"
 #include "pointer_list.h"
 #include "pointer_map.h"
+#include "standard_array_list.h"
 #include "tmem.h"
 #include <inttypes.h>
 
 
 typedef struct
 {
-    LNode lnode;
+    lnode_t lnode;
     bool consumed;
 } EventInternal;
 
@@ -19,16 +21,16 @@ typedef struct
 
 typedef struct
 {
-    LList pendingList;
-    LList freeList;
+    llist_t pendingList;
+    llist_t freeList;
     u32 eventID;
     u32 eventDataSize;
 } EventQueueContainer;
 
 static PMap eventListenersMap;
 static bool initialized = false;
-static LList freeEvents = LListStaticInit();
-static LList pendingEvents = LListStaticInit();
+static llist_t freeEvents = {};
+static llist_t pendingEvents = {};
 
 void prayEventConsume(Event *event)
 {
@@ -42,13 +44,13 @@ static bool prayEventIsConsumed(Event *event)
     return internal->consumed;
 }
 
-Rc prayEventsInit()
+rc_t prayEventsInit()
 {
     if (initialized)
     {
         return RC_ALREADY_DONE;
     }
-    Rc rc = pmapNew(&eventListenersMap);
+    rc_t rc = pmapNew(&eventListenersMap);
     if (rc != RC_OK)
     {
         return rc;
@@ -57,9 +59,9 @@ Rc prayEventsInit()
     return RC_OK;
 }
 
-Rc cleanupListenersMap()
+rc_t cleanupListenersMap()
 {
-    Rc rc = RC_OK;
+    rc_t rc = RC_OK;
     u32 *keys = tmemcalloc(1, sizeof(u32) * eventListenersMap.size);
     if (keys == nullptr)
     {
@@ -73,9 +75,8 @@ Rc cleanupListenersMap()
     }
     for (int i = 0; i < keysCount; i++)
     {
-        PList *listenersList = pmapGet(&eventListenersMap, keys[i]);
-        plistFree(listenersList);
-        tmemfree(listenersList);
+        array_list_ptr_t listenersList = pmapGet(&eventListenersMap, keys[i]);
+        array_list_free(listenersList);
     }
     rc = pmapFree(&eventListenersMap);
 EXIT:
@@ -83,15 +84,15 @@ EXIT:
     return rc;
 }
 
-Rc cleanupEventQueues()
+rc_t cleanupEventQueues()
 {
-    LNode *lnode = nullptr;
-    while ((lnode = llistPopFront(&freeEvents)) != nullptr)
+    lnode_t *lnode = nullptr;
+    while ((lnode = llist_pop_front(&freeEvents)) != nullptr)
     {
         Event *event = lnode->data;
         tmemfree(event);
     }
-    while ((lnode = llistPopFront(&pendingEvents)) != nullptr)
+    while ((lnode = llist_pop_front(&pendingEvents)) != nullptr)
     {
         Event *event = lnode->data;
         tmemfree(event);
@@ -99,7 +100,7 @@ Rc cleanupEventQueues()
     return RC_OK;
 }
 
-Rc prayEventsDestroy()
+rc_t prayEventsDestroy()
 {
     cleanupListenersMap();
 
@@ -110,51 +111,45 @@ Rc prayEventsDestroy()
     return RC_OK;
 }
 
-Rc prayEventsRegisterHandler(u32 eventID, EventHandlerCallback callback)
+rc_t prayEventsRegisterHandler(u32 eventID, EventHandlerCallback callback)
 {
     // TODO(ptumulty): Ensure duplicate callbacks can't get added
-    PList *listenersList = pmapGet(&eventListenersMap, eventID);
+    array_list_ptr_t listenersList = pmapGet(&eventListenersMap, eventID);
     if (listenersList == nullptr)
     {
-        listenersList = tmemcalloc(1, sizeof(PList));
-        if (listenersList == nullptr)
-        {
-            return RC_MEM_ALLOC_ERROR;
-        }
-        Rc rc = plistNew(listenersList, 1);
+        rc_t rc = array_list_init_ptr(&listenersList, 0);
         if (rc != RC_OK)
         {
-            tmemfree(listenersList);
             return rc;
         }
         rc = pmapPut(&eventListenersMap, eventID, listenersList);
         if (rc != RC_OK)
         {
-            tmemfree(listenersList);
+            array_list_free(listenersList);
             return rc;
         }
     }
-    return plistAppend(listenersList, callback);
+    return array_list_append_ptr(listenersList, callback);
 }
 
-Rc prayEventsUnregisterHandler(u32 eventID, EventHandlerCallback callback)
+rc_t prayEventsUnregisterHandler(u32 eventID, EventHandlerCallback callback)
 {
-    PList *listenersList = pmapGet(&eventListenersMap, eventID);
+    array_list_ptr_t listenersList = pmapGet(&eventListenersMap, eventID);
     if (listenersList == nullptr)
     {
         return RC_NOT_FOUND;
     }
     bool callbackFound = false;
-    for (int i = 0; i < listenersList->length; i++)
+    for (int i = 0; i < array_list_get_length(listenersList); i++)
     {
-        EventHandlerCallback cb = plistGet(listenersList, i);
+        EventHandlerCallback cb = array_list_get_ptr(listenersList, i);
         if (cb == nullptr)
         {
             continue;
         }
         if (cb == callback)
         {
-            plistSet(listenersList, i, nullptr);
+            array_list_set_ptr(listenersList, i, nullptr);
             callbackFound = true;
             break;
         }
@@ -162,10 +157,9 @@ Rc prayEventsUnregisterHandler(u32 eventID, EventHandlerCallback callback)
     if (callbackFound)
     {
         plistReduce(listenersList);
-        if (listenersList->length == 0)
+        if (array_list_get_length(listenersList) == 0)
         {
-            plistFree(listenersList);
-            tmemfree(listenersList);
+            array_list_free(listenersList);
             pmapRemove(&eventListenersMap, eventID);
         }
     }
@@ -176,25 +170,25 @@ void addEventToFreeList(Event *event)
 {
     EventInternal *internal = GET_INTERNAL(event);
     internal->consumed = false;
-    LNode *removed = llistRemove(&pendingEvents, &internal->lnode);
+    lnode_t *removed = llist_remove(&pendingEvents, &internal->lnode);
     if (removed == nullptr)
     {
         lfLogWarn("Freeing an event that was not present in the pending list: weird");
     }
-    llistAppend(&freeEvents, &internal->lnode);
+    llist_append(&freeEvents, &internal->lnode);
 }
 
-Rc prayEventsPostEvent(Event *event)
+rc_t prayEventsPostEvent(Event *event)
 {
-    PList *listenersList = pmapGet(&eventListenersMap, event->eventID);
+    array_list_ptr_t listenersList = pmapGet(&eventListenersMap, event->eventID);
     if (listenersList == nullptr)
     {
         addEventToFreeList(event);
         return RC_NOT_FOUND; // No listeners registered for this event
     }
-    for (int i = 0; i < listenersList->length; i++)
+    for (int i = 0; i < array_list_get_length(listenersList); i++)
     {
-        EventHandlerCallback callback = plistGet(listenersList, i);
+        EventHandlerCallback callback = array_list_get_ptr(listenersList, i);
         if (callback == nullptr)
         {
             continue;
@@ -222,7 +216,7 @@ Event *createNewEvent(u32 eventID, u32 eventDataSize)
     ptr += sizeof(Event);
     event->internal = ptr;
     EventInternal *eventInternal = (EventInternal *) event->internal;
-    llistInitNode(&eventInternal->lnode, event);
+    llist_init_node(&eventInternal->lnode, event);
     if (eventDataSize > 0)
     {
         ptr += sizeof(EventInternal);
@@ -244,7 +238,7 @@ Event *createNewEvent(u32 eventID, u32 eventDataSize)
 Event *prayEventsGetEvent(u32 eventID, u32 eventDataSize)
 {
     Event *event = nullptr;
-    LNode *lnode = llistPopFront(&freeEvents);
+    lnode_t *lnode = llist_pop_front(&freeEvents);
     if (lnode != nullptr)
     {
         event = (Event *) lnode->data;
@@ -267,6 +261,6 @@ Event *prayEventsGetEvent(u32 eventID, u32 eventDataSize)
         }
     }
     EventInternal *internal = GET_INTERNAL(event);
-    llistAppend(&pendingEvents, &internal->lnode);
+    llist_append(&pendingEvents, &internal->lnode);
     return event;
 }

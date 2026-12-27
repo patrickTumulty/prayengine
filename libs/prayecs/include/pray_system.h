@@ -18,7 +18,7 @@ typedef struct
 } System;
 
 typedef struct {
-    AList systems;
+    array_list_t systems;
 } SystemsContext;
 
 void praySystemNoop(void);
@@ -28,7 +28,7 @@ void praySystemsContextInit(SystemsContext *context);
 void praySystemsContextDestroy(SystemsContext *context);
 void praySystemsContextFree(SystemsContext *context);
 
-Rc praySystemsRegister(SystemsContext *context, System system);
+rc_t praySystemsRegister(SystemsContext *context, System system);
 
 void praySystemsRunInit(SystemsContext *context);
 void praySystemsRunDestroy(SystemsContext *context);

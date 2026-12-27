@@ -1,8 +1,7 @@
 
 #include "pray_system.h"
-#include "array_list.h"
+#include "standard_array_list.h"
 #include "tmem.h"
-#include <pthread.h>
 
 void praySystemNoop(void)
 {
@@ -24,18 +23,19 @@ void praySystemsContextFree(SystemsContext *context)
 
 void praySystemsContextInit(SystemsContext *context)
 {
-    alistNew(&context->systems, 0, sizeof(System));
+    array_list_init(&context->systems, 0, sizeof(System));
 }
 
 void praySystemsContextDestroy(SystemsContext *context)
 {
-    alistFree(&context->systems);
+    array_list_free(context->systems);
+    context->systems = nullptr;
 }
 
 
 #define SET_NOOP_IF_NULL(A) (A) = (A) != nullptr ? (A) : praySystemNoop
 
-Rc praySystemsRegister(SystemsContext *context, System system)
+rc_t praySystemsRegister(SystemsContext *context, System system)
 {
     SET_NOOP_IF_NULL(system.init);
     SET_NOOP_IF_NULL(system.start);
@@ -44,68 +44,68 @@ Rc praySystemsRegister(SystemsContext *context, System system)
     SET_NOOP_IF_NULL(system.gameUpdate);
     SET_NOOP_IF_NULL(system.renderUpdateScreenSpace);
     SET_NOOP_IF_NULL(system.renderUpdateWorldSpace);
-    return alistAppend(&context->systems, &system);
+    return array_list_append(context->systems, &system);
 }
 
 void praySystemsRunInit(SystemsContext *context)
 {
-    for (int i = 0; i < context->systems.length; i++)
+    for (int i = 0; i < array_list_get_length(context->systems); i++)
     {
-        System *system = alistGet(&context->systems, i);
+        System *system = array_list_get_element(context->systems, i);
         system->init();
     }
 }
 
 void praySystemsRunDestroy(SystemsContext *context)
 {
-    for (int i = 0; i < context->systems.length; i++)
+    for (int i = 0; i < array_list_get_length(context->systems); i++)
     {
-        System *system = alistGet(&context->systems, i);
+        System *system = array_list_get_element(context->systems, i);
         system->destroy();
     }
 }
 
 void praySystemsRunStart(SystemsContext *context)
 {
-    for (int i = 0; i < context->systems.length; i++)
+    for (int i = 0; i < array_list_get_length(context->systems); i++)
     {
-        System *system = alistGet(&context->systems, i);
+        System *system = array_list_get_element(context->systems, i);
         system->start();
     }
 }
 
 void praySystemsRunStop(SystemsContext *context)
 {
-    for (int i = 0; i < context->systems.length; i++)
+    for (int i = 0; i < array_list_get_length(context->systems); i++)
     {
-        System *system = alistGet(&context->systems, i);
+        System *system = array_list_get_element(context->systems, i);
         system->stop();
     }
 }
 
 void praySystemsRunGameUpdate(SystemsContext *context)
 {
-    for (int i = 0; i < context->systems.length; i++)
+    for (int i = 0; i < array_list_get_length(context->systems); i++)
     {
-        System *system = alistGet(&context->systems, i);
+        System *system = array_list_get_element(context->systems, i);
         system->gameUpdate();
     }
 }
 
 void praySystemsRunRenderUpdateWorldSpace(SystemsContext *context)
 {
-    for (int i = 0; i < context->systems.length; i++)
+    for (int i = 0; i < array_list_get_length(context->systems); i++)
     {
-        System *system = alistGet(&context->systems, i);
+        System *system = array_list_get_element(context->systems, i);
         system->renderUpdateWorldSpace();
     }
 }
 
 void praySystemsRunRenderUpdateScreenSpace(SystemsContext *context)
 {
-    for (int i = 0; i < context->systems.length; i++)
+    for (int i = 0; i < array_list_get_length(context->systems); i++)
     {
-        System *system = alistGet(&context->systems, i);
+        System *system = array_list_get_element(context->systems, i);
         system->renderUpdateScreenSpace();
     }
 }

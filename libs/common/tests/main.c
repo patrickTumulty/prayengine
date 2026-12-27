@@ -10,7 +10,7 @@ int main()
     CU_initialize_registry();
 
     registerLinkedListTests();
-    registerArrayListTests();
+    registerPointerListTests();
     registerBoolMatTests();
     registerTMemTests();
     registerUtilsTests();

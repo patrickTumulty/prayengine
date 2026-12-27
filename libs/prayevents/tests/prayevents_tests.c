@@ -105,7 +105,7 @@ static void testMultipleHandlersOnSameEvent(void)
 
     prayEventsInit();
 
-    Rc rc = prayEventsRegisterHandler(EVENT_A, handleEventA);
+    rc_t rc = prayEventsRegisterHandler(EVENT_A, handleEventA);
     CU_ASSERT_EQUAL(rc, RC_OK);
     rc = prayEventsRegisterHandler(EVENT_A, handleEventASecond);
     CU_ASSERT_EQUAL(rc, RC_OK);
@@ -142,7 +142,7 @@ static void testEventConsumeStopsHandlerChain(void)
 
     prayEventsInit();
 
-    Rc rc = prayEventsRegisterHandler(EVENT_A, handleEventA);
+    rc_t rc = prayEventsRegisterHandler(EVENT_A, handleEventA);
     CU_ASSERT_EQUAL(rc, RC_OK);
     
     Event *eventA = prayEventsGetEvent(EVENT_A, sizeof(DataA));
@@ -166,7 +166,7 @@ static void testEventHandlersCalled(void)
 
     prayEventsInit();
 
-    Rc rc = prayEventsRegisterHandler(EVENT_A, handleEventA);
+    rc_t rc = prayEventsRegisterHandler(EVENT_A, handleEventA);
     CU_ASSERT_EQUAL(rc, RC_OK);
     rc = prayEventsRegisterHandler(EVENT_B, handleEventB);
     CU_ASSERT_EQUAL(rc, RC_OK);
@@ -282,7 +282,7 @@ static void testPostEventWithNoListeners(void)
     Event *eventA = prayEventsGetEvent(EVENT_A, sizeof(DataA));
     CU_ASSERT_PTR_NOT_NULL_FATAL(eventA);
     
-    Rc rc = prayEventsPostEvent(eventA);
+    rc_t rc = prayEventsPostEvent(eventA);
     CU_ASSERT_EQUAL(rc, RC_NOT_FOUND);
 
     prayEventsDestroy();
@@ -297,7 +297,7 @@ static void testDuplicateHandlerRegistration(void)
 
     prayEventsInit();
 
-    Rc rc = prayEventsRegisterHandler(EVENT_A, handleEventA);
+    rc_t rc = prayEventsRegisterHandler(EVENT_A, handleEventA);
     CU_ASSERT_EQUAL(rc, RC_OK);
     
     rc = prayEventsRegisterHandler(EVENT_A, handleEventA);
@@ -318,7 +318,7 @@ static void testDuplicateHandlerRegistration(void)
 
 static void testInitDestroyMultipleTimes(void)
 {
-    Rc rc = prayEventsInit();
+    rc_t rc = prayEventsInit();
     CU_ASSERT_EQUAL(rc, RC_OK);
 
     rc = prayEventsInit();

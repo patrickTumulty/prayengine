@@ -5,17 +5,17 @@
 #include "common_types.h"
 #include "common_utils.h"
 
-typedef void(*FutureCB)(void *data, Rc rc);
+typedef void(*FutureCB)(void *data, rc_t rc);
 
 typedef struct {
     bool isStarted;
     bool isComplete;
-    Rc rc;
+    rc_t rc;
     void *data;
     FutureCB callback;
 } FutureContext;
 
-void futureComplete(FutureContext *future, Rc futureRc);
+void futureComplete(FutureContext *future, rc_t futureRc);
 void futureReset(FutureContext *future);
 
 #endif // COMMON_FUTURE_H

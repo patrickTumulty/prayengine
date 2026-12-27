@@ -14,11 +14,11 @@ typedef struct {
 typedef void(*EventHandlerCallback)(Event *event);
 
 void prayEventConsume(Event *event);
-Rc prayEventsInit();
-Rc prayEventsDestroy();
-Rc prayEventsRegisterHandler(u32 eventID, EventHandlerCallback callback);
-Rc prayEventsUnregisterHandler(u32 eventID, EventHandlerCallback callback);
-Rc prayEventsPostEvent(Event *event);
+rc_t prayEventsInit();
+rc_t prayEventsDestroy();
+rc_t prayEventsRegisterHandler(u32 eventID, EventHandlerCallback callback);
+rc_t prayEventsUnregisterHandler(u32 eventID, EventHandlerCallback callback);
+rc_t prayEventsPostEvent(Event *event);
 Event *prayEventsGetEvent(u32 eventID, u32 eventDataSize);
 
 

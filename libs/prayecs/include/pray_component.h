@@ -4,31 +4,31 @@
 
 #include "common_type.h"
 #include "common_types.h"
-#include "linked_list.h"
 
 /*
- * Simple macro for inline definition of typeids 
+ * Expands a list of type handles to two arguments: an array and its length.
  */
-#define C(...) \
-    (type_id[]) { __VA_ARGS__ }
+#define PRAY_TYPES(...) \
+    (const type_t *[]) {__VA_ARGS__}, (sizeof((const type_t *[]) {__VA_ARGS__}) / sizeof(const type_t *))
 
 typedef struct
 {
-    type_id id;
+    type_t *type;
     u64 size;
     Consumer initialize;
     Consumer deinitialize;
-    LNode lnode;
 } ComponentInitializer;
 
-Rc prayComponentGetInitializer(type_id componentID, ComponentInitializer *componentInitialzer);
-Rc prayComponentRegister(type_id componentID,
-                         u64 componentSize,
-                         Consumer initCallback,
-                         Consumer deinitCallback);
+rc_t prayComponentGetInitializer(const type_t *type, ComponentInitializer *componentInitialzer);
+type_t *prayComponentFindByTypeId(type_id typeID);
+type_t *prayComponentFindByRuntimeId(runtime_id runtimeID);
+rc_t prayComponentRegister(type_t *type,
+                           u64 componentSize,
+                           Consumer initCallback,
+                           Consumer deinitCallback);
 void prayComponentInit();
 void prayComponentDestroy();
 
-#define registerComponent(TYPE, INIT, DEINIT) prayComponentRegister(typeid(TYPE), sizeof(TYPE), INIT, DEINIT);
+#define registerComponent(TYPE, INIT, DEINIT) prayComponentRegister(type(TYPE), sizeof(TYPE), INIT, DEINIT)
 
 #endif // PRAY_COMPONENTS_H

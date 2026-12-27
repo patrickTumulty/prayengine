@@ -12,16 +12,16 @@ typedef struct
     u64 eventTimeCreatedMS;
     u64 delayMS;
     TimerCallback callback;
-    LNode node;
+    lnode_t node;
 } TimerEvent;
 
 typedef struct
 {
-    LList timerEvents;
+    llist_t timerEvents;
     MemoryBlockManager timerEventManager;
 } TimerContextInternal;
 
-Rc prayTimerContextInit(TimerContext *context)
+rc_t prayTimerContextInit(TimerContext *context)
 {
     TimerContextInternal *internal = tmemcalloc(1, sizeof(TimerContextInternal));
     if (internal == nullptr)
@@ -29,8 +29,8 @@ Rc prayTimerContextInit(TimerContext *context)
         return RC_MEM_ALLOC_ERROR;
     }
 
-    internal->timerEvents = LListStaticInit();
-    Rc rc = memoryBlockManagerInit(&internal->timerEventManager, sizeof(TimerEvent), 3);
+    internal->timerEvents = (llist_t) {};
+    rc_t rc = memoryBlockManagerInit(&internal->timerEventManager, sizeof(TimerEvent), 3);
     if (rc != RC_OK)
     {
         tmemfree(internal);
@@ -42,7 +42,7 @@ Rc prayTimerContextInit(TimerContext *context)
     return RC_OK;
 }
 
-Rc prayTimerContextDestroy(TimerContext *context)
+rc_t prayTimerContextDestroy(TimerContext *context)
 {
     TimerContextInternal *internal = context->internal;
 
@@ -51,7 +51,7 @@ Rc prayTimerContextDestroy(TimerContext *context)
         return RC_STILL_IN_USE; // Still have pending timed events
     }
 
-    Rc rc = memoryBlockManagerDestroy(&internal->timerEventManager, true);
+    rc_t rc = memoryBlockManagerDestroy(&internal->timerEventManager, true);
     if (rc != RC_OK)
     {
         lfLogError("Error while trying to destroy memory block manager for pray timer context: rc=%s", rc2str(rc));
@@ -63,14 +63,14 @@ Rc prayTimerContextDestroy(TimerContext *context)
     return RC_OK;
 }
 
-Rc prayTimerTick(TimerContext *context)
+rc_t prayTimerTick(TimerContext *context)
 {
 
 
     return RC_OK;
 }
 
-Rc prayTimerDelayCallback(TimerContext *context, int delayMS, TimerCallback callback)
+rc_t prayTimerDelayCallback(TimerContext *context, int delayMS, TimerCallback callback)
 {
     return RC_OK;
 }

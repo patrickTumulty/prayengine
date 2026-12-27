@@ -9,8 +9,8 @@ static constexpr u32 MEM_BLOCK_MAGIC_NUMBER = 0xDEADCAFE;
 
 typedef struct
 {
-    LList activeMemoryBlocks;
-    LList freeMemoryBlocks;
+    llist_t activeMemoryBlocks;
+    llist_t freeMemoryBlocks;
     u32 blockSize;
 } MemoryBlockManagerInternal;
 
@@ -19,7 +19,7 @@ typedef struct
     u32 magic;
     MemoryBlockManagerInternal *internal;
     void *data;
-    LNode node;
+    lnode_t node;
 } MemoryBlock;
 
 
@@ -32,7 +32,7 @@ static MemoryBlock *memoryBlockAllocateNewBlock(MemoryBlockManagerInternal *inte
     }
 
     MemoryBlock *memoryBlock = ptr;
-    llistInitNode(&memoryBlock->node, memoryBlock);
+    llist_init_node(&memoryBlock->node, memoryBlock);
 
     ptr += sizeof(MemoryBlock);
 
@@ -43,15 +43,15 @@ static MemoryBlock *memoryBlockAllocateNewBlock(MemoryBlockManagerInternal *inte
     return memoryBlock;
 }
 
-Rc memoryBlockManagerInit(MemoryBlockManager *manager, u32 blockSize, u32 initialBlockCount)
+rc_t memoryBlockManagerInit(MemoryBlockManager *manager, u32 blockSize, u32 initialBlockCount)
 {
     MemoryBlockManagerInternal *internal = tmemcalloc(1, sizeof(MemoryBlockManagerInternal));
     if (internal == nullptr)
     {
         return RC_MEM_ALLOC_ERROR;
     }
-    internal->activeMemoryBlocks = LListStaticInit();
-    internal->freeMemoryBlocks = LListStaticInit();
+    internal->activeMemoryBlocks = (llist_t) {};
+    internal->freeMemoryBlocks = (llist_t) {};
     internal->blockSize = blockSize;
     manager->internal = internal;
 
@@ -62,17 +62,17 @@ Rc memoryBlockManagerInit(MemoryBlockManager *manager, u32 blockSize, u32 initia
         {
             continue;
         }
-        llistAppend(&internal->freeMemoryBlocks, &memoryBlock->node);
+        llist_append(&internal->freeMemoryBlocks, &memoryBlock->node);
     }
 
     return RC_OK;
 }
 
-Rc memoryBlockManagerDestroy(MemoryBlockManager *manager, bool force)
+rc_t memoryBlockManagerDestroy(MemoryBlockManager *manager, bool force)
 {
     if (manager == nullptr)
     {
-        return RC_BAD_PARAM;
+        return RC_BAD_INPUT_ARG;
     }
 
     MemoryBlockManagerInternal *internal = manager->internal;
@@ -82,17 +82,17 @@ Rc memoryBlockManagerDestroy(MemoryBlockManager *manager, bool force)
         return RC_NOT_ALLOWED; // Still have active memory blocks
     }
 
-    LNode *node = nullptr;
+    lnode_t *node = nullptr;
 
-    while ((node = llistPopFront(&internal->activeMemoryBlocks)) != nullptr)
+    while ((node = llist_pop_front(&internal->activeMemoryBlocks)) != nullptr)
     {
-        MemoryBlock *memoryBlock = LListGetEntry(node, MemoryBlock);
+        MemoryBlock *memoryBlock = LLIST_GET_ENTRY(node, MemoryBlock);
         tmemfree(memoryBlock);
     }
 
-    while ((node = llistPopFront(&internal->freeMemoryBlocks)) != nullptr)
+    while ((node = llist_pop_front(&internal->freeMemoryBlocks)) != nullptr)
     {
-        MemoryBlock *memoryBlock = LListGetEntry(node, MemoryBlock);
+        MemoryBlock *memoryBlock = LLIST_GET_ENTRY(node, MemoryBlock);
         tmemfree(memoryBlock);
     }
 
@@ -113,7 +113,7 @@ void *memoryBlockManagerGetPtr(MemoryBlockManager *manager)
     MemoryBlockManagerInternal *internal = manager->internal;
 
     MemoryBlock *memoryBlock = nullptr;
-    LNode *node = llistPopFront(&internal->freeMemoryBlocks);
+    lnode_t *node = llist_pop_front(&internal->freeMemoryBlocks);
     if (node == nullptr)
     {
         memoryBlock = memoryBlockAllocateNewBlock(internal);
@@ -124,19 +124,19 @@ void *memoryBlockManagerGetPtr(MemoryBlockManager *manager)
     }
     else
     {
-        memoryBlock = LListGetEntry(node, MemoryBlock);
+        memoryBlock = LLIST_GET_ENTRY(node, MemoryBlock);
     }
 
-    llistAppend(&internal->activeMemoryBlocks, &memoryBlock->node);
+    llist_append(&internal->activeMemoryBlocks, &memoryBlock->node);
 
     return memoryBlock->data;
 }
 
-Rc memoryBlockManagerReleasePtr(MemoryBlockManager *manager, void *ptr)
+rc_t memoryBlockManagerReleasePtr(MemoryBlockManager *manager, void *ptr)
 {
     if (ptr == nullptr || manager == nullptr)
     {
-        return RC_BAD_PARAM;
+        return RC_BAD_INPUT_ARG;
     }
 
     MemoryBlockManagerInternal *internal = manager->internal;
@@ -145,9 +145,9 @@ Rc memoryBlockManagerReleasePtr(MemoryBlockManager *manager, void *ptr)
     bool blockBelongsToManager = memoryBlock->internal == internal;
     assert(magicIsValid && blockBelongsToManager);
 
-    LNode *node = llistRemove(&internal->activeMemoryBlocks, &memoryBlock->node);
+    lnode_t *node = llist_remove(&internal->activeMemoryBlocks, &memoryBlock->node);
     assert(node != nullptr); // Something is up, this block wasn't active
-    llistAppend(&internal->freeMemoryBlocks, &memoryBlock->node);
+    llist_append(&internal->freeMemoryBlocks, &memoryBlock->node);
 
     return RC_OK;
 }

@@ -8,19 +8,19 @@
 typedef struct
 {
     int num;
-    LNode node;
+    lnode_t node;
 } NumNode;
 
-void verifyContents(LList *list, const int *numArray, int numArrayLen)
+void verifyContents(llist_t *list, const int *numArray, int numArrayLen)
 {
-    LNode *node = nullptr;
+    lnode_t *node = nullptr;
     int count = 0;
 
     CU_ASSERT_EQUAL(list->size, numArrayLen);
 
-    LListForEach(list, node)
+    LLIST_FOR_EACH(list, node)
     {
-        NumNode *num = LListGetEntry(node, NumNode);
+        NumNode *num = LLIST_GET_ENTRY(node, NumNode);
         CU_ASSERT_PTR_NOT_NULL_FATAL(num);
         CU_ASSERT_EQUAL(num->num, numArray[count++]);
     }
@@ -28,8 +28,8 @@ void verifyContents(LList *list, const int *numArray, int numArrayLen)
 
 void llistAddingElementsTest(void)
 {
-    LList list = {};
-    llistInit(&list);
+    llist_t list = {};
+    llist_init(&list);
 
     const int LIST_SIZE = 10;
 
@@ -38,38 +38,38 @@ void llistAddingElementsTest(void)
     {
         NumNode *n = &nodes[i];
         n->num = i;
-        llistInitNode(&n->node, n);
-        llistAppend(&list, &n->node);
+        llist_init_node(&n->node, n);
+        llist_append(&list, &n->node);
     }
 
     CU_ASSERT_EQUAL(list.size, LIST_SIZE - 1);
 
-    LNode *n = llistRemove(&list, &nodes[LIST_SIZE - 1].node);
+    lnode_t *n = llist_remove(&list, &nodes[LIST_SIZE - 1].node);
     CU_ASSERT_PTR_NULL(n); // This node wasn't added, so removal returns null
 
-    LNode *node = nullptr;
+    lnode_t *node = nullptr;
     int count = 0;
-    LListForEach(&list, node)
+    LLIST_FOR_EACH(&list, node)
     {
-        NumNode *n = LListGetEntry(node, NumNode);
+        NumNode *n = LLIST_GET_ENTRY(node, NumNode);
         CU_ASSERT_PTR_NOT_NULL_FATAL(n);
         CU_ASSERT_EQUAL(n->num, count++);
     }
 
     CU_ASSERT_EQUAL(count, LIST_SIZE - 1);
 
-    n = llistRemove(&list, &nodes[3].node);
+    n = llist_remove(&list, &nodes[3].node);
     CU_ASSERT_PTR_NOT_NULL(n);
 
-    n = llistRemove(&list, &nodes[0].node);
+    n = llist_remove(&list, &nodes[0].node);
     CU_ASSERT_PTR_NOT_NULL(n);
 
     int contents[LIST_SIZE];
     memset(contents, 0, sizeof(contents));
     count = 0;
-    LListForEach(&list, node)
+    LLIST_FOR_EACH(&list, node)
     {
-        NumNode *n = LListGetEntry(node, NumNode);
+        NumNode *n = LLIST_GET_ENTRY(node, NumNode);
         CU_ASSERT_PTR_NOT_NULL_FATAL(n);
         contents[count++] = n->num;
     }
@@ -83,8 +83,8 @@ void llistAddingElementsTest(void)
 
 void llistPushPopTest(void)
 {
-    LList list = {};
-    llistInit(&list);
+    llist_t list = {};
+    llist_init(&list);
 
     const int LIST_SIZE = 10;
 
@@ -93,50 +93,50 @@ void llistPushPopTest(void)
     {
         NumNode *n = &nodes[i];
         n->num = i;
-        llistInitNode(&n->node, n);
+        llist_init_node(&n->node, n);
     }
 
-    llistPushBack(&list, &nodes[1].node);
+    llist_push_back(&list, &nodes[1].node);
     CU_ASSERT_EQUAL(list.size, 1);
-    llistPushFront(&list, &nodes[4].node);
+    llist_push_front(&list, &nodes[4].node);
     CU_ASSERT_EQUAL(list.size, 2);
-    llistPushBack(&list, &nodes[2].node);
+    llist_push_back(&list, &nodes[2].node);
     CU_ASSERT_EQUAL(list.size, 3);
-    llistPushBack(&list, &nodes[8].node);
+    llist_push_back(&list, &nodes[8].node);
     CU_ASSERT_EQUAL(list.size, 4);
-    llistPushFront(&list, &nodes[3].node);
+    llist_push_front(&list, &nodes[3].node);
     CU_ASSERT_EQUAL(list.size, 5);
 
     int expected1[] = {3, 4, 1, 2, 8};
     verifyContents(&list, expected1, 5);
 
-    LNode *n = nullptr;
-    n = llistPopBack(&list);
+    lnode_t *n = nullptr;
+    n = llist_pop_back(&list);
     CU_ASSERT_PTR_NOT_NULL(n)
     CU_ASSERT_EQUAL(n, &nodes[8].node);
 
-    n = llistPopBack(&list);
+    n = llist_pop_back(&list);
     CU_ASSERT_PTR_NOT_NULL(n)
     CU_ASSERT_EQUAL(n, &nodes[2].node);
 
-    n = llistPopFront(&list);
+    n = llist_pop_front(&list);
     CU_ASSERT_PTR_NOT_NULL(n)
     CU_ASSERT_EQUAL(n, &nodes[3].node);
 
     int expected2[] = {4, 1};
     verifyContents(&list, expected2, 2);
 
-    n = llistPopFront(&list);
+    n = llist_pop_front(&list);
     CU_ASSERT_PTR_NOT_NULL(n)
     CU_ASSERT_EQUAL(n, &nodes[4].node);
 
-    n = llistPopFront(&list);
+    n = llist_pop_front(&list);
     CU_ASSERT_PTR_NOT_NULL(n)
     CU_ASSERT_EQUAL(n, &nodes[1].node);
 
     CU_ASSERT_EQUAL(list.size, 0);
 
-    n = llistPopFront(&list);
+    n = llist_pop_front(&list);
     CU_ASSERT_PTR_NULL(n)
 
     CU_ASSERT_EQUAL(list.size, 0);
@@ -144,8 +144,8 @@ void llistPushPopTest(void)
 
 void llistPopFrontTillEmpty()
 {
-    LList list = {};
-    llistInit(&list);
+    llist_t list = {};
+    llist_init(&list);
 
     const int LIST_SIZE = 5;
 
@@ -154,40 +154,40 @@ void llistPopFrontTillEmpty()
     {
         NumNode *n = &nodes[i];
         n->num = i;
-        llistInitNode(&n->node, n);
-        llistAppend(&list, &n->node);
+        llist_init_node(&n->node, n);
+        llist_append(&list, &n->node);
     }
 
-    LNode *n = nullptr;
+    lnode_t *n = nullptr;
     for (int i = 0; i < LIST_SIZE; i++)
     {
-        n = llistPopFront(&list);
+        n = llist_pop_front(&list);
         CU_ASSERT_PTR_NOT_NULL(n)
         CU_ASSERT_EQUAL(n, &nodes[i].node);
         CU_ASSERT_EQUAL(list.size, LIST_SIZE - i - 1);
     }
 
-    n = llistPopFront(&list);
+    n = llist_pop_front(&list);
     CU_ASSERT_PTR_NULL(n)
     CU_ASSERT_EQUAL(list.size, 0);
 
-    n = llistPopFront(&list);
+    n = llist_pop_front(&list);
     CU_ASSERT_PTR_NULL(n)
     CU_ASSERT_EQUAL(list.size, 0);
 
-    n = llistPopFront(&list);
+    n = llist_pop_front(&list);
     CU_ASSERT_PTR_NULL(n)
     CU_ASSERT_EQUAL(list.size, 0);
 
-    n = llistPopFront(&list);
+    n = llist_pop_front(&list);
     CU_ASSERT_PTR_NULL(n)
     CU_ASSERT_EQUAL(list.size, 0);
 }
 
 void llistPopBackTillEmpty()
 {
-    LList list = {};
-    llistInit(&list);
+    llist_t list = {};
+    llist_init(&list);
 
     const int LIST_SIZE = 5;
 
@@ -196,34 +196,34 @@ void llistPopBackTillEmpty()
     {
         NumNode *n = &nodes[i];
         n->num = i;
-        llistInitNode(&n->node, n);
-        llistAppend(&list, &n->node);
+        llist_init_node(&n->node, n);
+        llist_append(&list, &n->node);
     }
 
-    LNode *n = nullptr;
+    lnode_t *n = nullptr;
     for (int i = 0; i < LIST_SIZE; i++)
     {
-        n = llistPopBack(&list);
+        n = llist_pop_back(&list);
         CU_ASSERT_PTR_NOT_NULL(n)
         CU_ASSERT_EQUAL(n, &nodes[LIST_SIZE - i - 1].node);
         CU_ASSERT_EQUAL(list.size, LIST_SIZE - i - 1);
     }
 
-    n = llistPopBack(&list);
+    n = llist_pop_back(&list);
     CU_ASSERT_PTR_NULL(n)
     CU_ASSERT_EQUAL(list.size, 0);
 
-    n = llistPopBack(&list);
+    n = llist_pop_back(&list);
     CU_ASSERT_PTR_NULL(n)
     CU_ASSERT_EQUAL(list.size, 0);
 }
 
 void llistTransferBetweeenQueues()
 {
-    LList inList = {};
-    llistInit(&inList);
-    LList outList = {};
-    llistInit(&outList);
+    llist_t inList = {};
+    llist_init(&inList);
+    llist_t outList = {};
+    llist_init(&outList);
 
     const int LIST_SIZE = 2;
 
@@ -232,12 +232,12 @@ void llistTransferBetweeenQueues()
     {
         NumNode *n = &nodes[i];
         n->num = i;
-        llistInitNode(&n->node, n);
-        llistAppend(&inList, &n->node);
+        llist_init_node(&n->node, n);
+        llist_append(&inList, &n->node);
     }
 
     CU_ASSERT_EQUAL(inList.size, 2);
-    LNode *n0 = llistPopFront(&inList);
+    lnode_t *n0 = llist_pop_front(&inList);
     CU_ASSERT_PTR_NOT_NULL(n0);
     CU_ASSERT_EQUAL(inList.size, 1);
     CU_ASSERT_PTR_NULL(n0->next);
@@ -245,28 +245,28 @@ void llistTransferBetweeenQueues()
 
 
     CU_ASSERT_EQUAL(inList.size, 1);
-    LNode *n1 = llistPopFront(&inList);
+    lnode_t *n1 = llist_pop_front(&inList);
     CU_ASSERT_PTR_NOT_NULL(n1);
     CU_ASSERT_EQUAL(inList.size, 0);
     CU_ASSERT_PTR_NULL(n1->next);
     CU_ASSERT_PTR_NULL(n1->prev);
 
     CU_ASSERT_EQUAL(outList.size, 0);
-    llistAppend(&outList, n0);
+    llist_append(&outList, n0);
     CU_ASSERT_EQUAL(outList.size, 1);
 
-    LNode *lnode = nullptr;
+    lnode_t *lnode = nullptr;
     int inListCount = 0;
     int inListSize = (int) inList.size;
     int outListCount = 0;
     int outListSize = (int) outList.size;
 
-    while ((lnode = llistPopFront(&inList)) != nullptr)
+    while ((lnode = llist_pop_front(&inList)) != nullptr)
     {
         inListCount++;
     }
 
-    while ((lnode = llistPopFront(&outList)) != nullptr)
+    while ((lnode = llist_pop_front(&outList)) != nullptr)
     {
         outListCount++;
     }
