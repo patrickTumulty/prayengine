@@ -7,19 +7,28 @@
 #include "tmem.h"
 #include <stdio.h>
 
+// raylib passes on GLFW's result, which is 1 for success. Platforms that don't
+// support mappings return 0 or -1.
+static rc_t setMappings(const char *mappings)
+{
+    return SetGamepadMappings(mappings) > 0 ? RC_OK : RC_ERROR;
+}
+
 /**
- * @brief Load game controller db mapping into raylib
+ * @brief Load game controller db mapping into raylib. Call this after
+ * prayEngineInit, because it fails before the window exists.
  *
  * @return RC_OK if successful
  *         RC_ERROR if failed to set the mapping
  */
 rc_t prayLoadGameControllerDB()
 {
-    return SetGamepadMappings(gamecontroller_db_txt) == 0 ? RC_OK : RC_ERROR;
+    return setMappings(gamecontroller_db_txt);
 }
 
 /**
- * @brief load game controller db from a text file
+ * @brief load game controller db from a text file. Call this after
+ * prayEngineInit, because it fails before the window exists.
  *
  * @param[[in]] filepath filepath to gamecontrollerdb.txt
  * @return RC_OK if successful
@@ -58,8 +67,8 @@ rc_t prayLoadGameControllerDBFromFile(const char *filepath)
         return RC_ERROR;
     }
 
-    int rc = SetGamepadMappings(buffer);
+    rc_t rc = setMappings(buffer);
     tmemfree(buffer);
 
-    return rc == 0 ? RC_OK : RC_ERROR;
+    return rc;
 }
