@@ -89,7 +89,7 @@ void prayRenderSprite2D(Entity *entity)
 static void renderUpdate()
 {
     llist_t entities;
-    rc_t rc = prayEntityLookupAll(&entities, C(typeid(Sprite2D)), 1);
+    rc_t rc = prayEntityLookupAll(&entities, C(componentid(Sprite2D)), 1);
     if (rc != RC_OK)
     {
         return;

@@ -2,30 +2,40 @@
 #ifndef COMMON_TYPE_H
 #define COMMON_TYPE_H
 
+#include "common_hash.h"
 #include "common_types.h"
+#include <string.h>
 
 #define TYPE_NAME_LEN 50
 
 /*
- * Type ids are small consecutive integers handed out in registration order,
- * starting at 1, so they can be used directly as array indices. They are only
- * meaningful within one run of the program: never write them to disk.
+ * Identifies a type. It is a hash of the type's name, so it is the same on every
+ * run and is safe to write to disk (for example in a save file). Renaming the
+ * type changes it.
  */
 typedef u32 type_id;
 
+/*
+ * Small consecutive integer that identifies a component while the game runs.
+ * It is used as an array index to find components in an entity. It is assigned
+ * when the component is registered and can differ between runs, so never write
+ * it to disk: use the type id for that.
+ */
+typedef u32 component_id;
+
 #define TYPE_ID_INVALID 0
+#define COMPONENT_ID_INVALID 0
 
 typedef struct type
 {
     char name[TYPE_NAME_LEN];
     type_id id;
+    component_id componentId; // Managed by the component registry
 } type_t;
-
-type_id typeRegister(type_t *type);
-u32 typeGetCount(void);
 
 #define type(T) (__type_##T)
 #define typeid(T) (type(T).id)
+#define componentid(T) (type(T).componentId)
 #define typename(T) (type(T).name)
 
 /*
@@ -58,9 +68,7 @@ u32 typeGetCount(void);
  * int main() {
  *     REGISTER_TYPE(MyStruct);
  * }
- *
- * Registering the same type more than once is harmless.
  */
-#define REGISTER_TYPE(T) typeRegister(&type(T))
+#define REGISTER_TYPE(T) (type(T).id = hashFNV_1A_32((const u8 *) type(T).name, strlen(type(T).name)))
 
 #endif // COMMON_TYPE_H

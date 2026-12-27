@@ -7,7 +7,7 @@
 
 typedef struct
 {
-    type_id componentID;
+    component_id componentID;
     void **ptr;
 } ComponentIDRef;
 
@@ -22,7 +22,7 @@ typedef struct
  *
  *   | Entity | componentOffsets[componentOffsetsLen] | component | component | ...
  *
- * componentOffsets is indexed by type id and holds the byte offset of that
+ * componentOffsets is indexed by component id and holds the byte offset of that
  * component from the start of the entity, or 0 if the entity doesn't have it.
  * This makes looking up a component a single array access.
  */
@@ -36,13 +36,13 @@ typedef struct
     u32 componentOffsets[];
 } Entity;
 
-Entity *prayEntityNew(const type_id *componentIDs, u32 componentIDsCount);
+Entity *prayEntityNew(const component_id *componentIDs, u32 componentIDsCount);
 Entity *prayEntityFree(Entity *entity);
-void *prayEntityGetComponent(Entity *entity, type_id componentID);
-bool prayEntityHasComponents(const Entity *entity, const type_id *componentIDs, u32 componentIDsCount);
+void *prayEntityGetComponent(Entity *entity, component_id componentID);
+bool prayEntityHasComponents(const Entity *entity, const component_id *componentIDs, u32 componentIDsCount);
 void prayEntityGetComponents(Entity *entity, ComponentIDRef *refMap, u32 refMapLen);
 
-#define getComponent(ENTITY, TYPE) ((TYPE *) prayEntityGetComponent((ENTITY), typeid(TYPE)))
-#define hasComponent(ENTITY, TYPE) (prayEntityGetComponent((ENTITY), typeid(TYPE)) != nullptr)
+#define getComponent(ENTITY, TYPE) ((TYPE *) prayEntityGetComponent((ENTITY), componentid(TYPE)))
+#define hasComponent(ENTITY, TYPE) (prayEntityGetComponent((ENTITY), componentid(TYPE)) != nullptr)
 
 #endif // ENTITY_H

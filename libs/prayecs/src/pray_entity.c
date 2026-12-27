@@ -15,7 +15,7 @@ static u64 alignUp(u64 value)
     return (value + alignment - 1) / alignment * alignment;
 }
 
-Entity *prayEntityNew(const type_id *componentIDs, u32 componentIDsCount)
+Entity *prayEntityNew(const component_id *componentIDs, u32 componentIDsCount)
 {
     // First pass: work out how much memory is needed
     u32 offsetsLen = 0;
@@ -52,7 +52,7 @@ Entity *prayEntityNew(const type_id *componentIDs, u32 componentIDsCount)
     // Second pass: place and initialize each component
     for (u32 i = 0; i < componentIDsCount; i++)
     {
-        type_id componentID = componentIDs[i];
+        component_id componentID = componentIDs[i];
         ComponentInitializer compInitializer = {};
         if (prayComponentGetInitializer(componentID, &compInitializer) != RC_OK)
         {
@@ -82,7 +82,7 @@ Entity *prayEntityNew(const type_id *componentIDs, u32 componentIDsCount)
  */
 Entity *prayEntityFree(Entity *entity)
 {
-    for (type_id id = 0; id < entity->componentOffsetsLen; id++)
+    for (component_id id = 0; id < entity->componentOffsetsLen; id++)
     {
         void *component = prayEntityGetComponent(entity, id);
         if (component == nullptr)
@@ -103,7 +103,7 @@ Entity *prayEntityFree(Entity *entity)
     return nullptr;
 }
 
-void *prayEntityGetComponent(Entity *entity, type_id componentID)
+void *prayEntityGetComponent(Entity *entity, component_id componentID)
 {
     if (entity == nullptr || componentID >= entity->componentOffsetsLen)
     {
@@ -116,7 +116,7 @@ void *prayEntityGetComponent(Entity *entity, type_id componentID)
 /**
  * @brief Check that an entity has all of the given components
  */
-bool prayEntityHasComponents(const Entity *entity, const type_id *componentIDs, u32 componentIDsCount)
+bool prayEntityHasComponents(const Entity *entity, const component_id *componentIDs, u32 componentIDsCount)
 {
     if (entity == nullptr)
     {
@@ -124,7 +124,7 @@ bool prayEntityHasComponents(const Entity *entity, const type_id *componentIDs, 
     }
     for (u32 i = 0; i < componentIDsCount; i++)
     {
-        type_id id = componentIDs[i];
+        component_id id = componentIDs[i];
         if (id >= entity->componentOffsetsLen || entity->componentOffsets[id] == 0)
         {
             return false;

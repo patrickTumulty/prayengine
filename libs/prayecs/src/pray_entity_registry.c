@@ -73,7 +73,7 @@ rc_t prayEntityUnregister(Entity *entity)
     return RC_OK;
 }
 
-Entity *prayEntityLookup(const type_id *componentIDs, u32 componentIDsCount)
+Entity *prayEntityLookup(const component_id *componentIDs, u32 componentIDsCount)
 {
     for (i32 i = 0; i < array_list_get_length(entityList); i++)
     {
@@ -98,7 +98,7 @@ Entity *prayEntityLookup(const type_id *componentIDs, u32 componentIDsCount)
  * @param[[in]] componentIDsCount component ids count
  * @return RC_OK if successful
  */
-rc_t prayEntityLookupAll(llist_t *llist, const type_id *componentIDs, u32 componentIDsCount)
+rc_t prayEntityLookupAll(llist_t *llist, const component_id *componentIDs, u32 componentIDsCount)
 {
     llist_init(llist);
     for (i32 i = 0; i < array_list_get_length(entityList); i++)

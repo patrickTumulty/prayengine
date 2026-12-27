@@ -11,7 +11,7 @@ void prayEntityRegistryInit();
 void prayEntityRegistryDestroy();
 rc_t prayEntityRegister(Entity *entity);
 rc_t prayEntityUnregister(Entity *entity);
-Entity *prayEntityLookup(const type_id *componentIDs, u32 componentIDsCount);
-rc_t prayEntityLookupAll(llist_t *llist, const type_id *componentIDs, u32 componentIDsCount);
+Entity *prayEntityLookup(const component_id *componentIDs, u32 componentIDsCount);
+rc_t prayEntityLookupAll(llist_t *llist, const component_id *componentIDs, u32 componentIDsCount);
 
 #endif

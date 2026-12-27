@@ -16,7 +16,6 @@ set(
     src/memory_block_manager.c
     src/common_random.c
     src/pointer_map.c
-    src/common_type.c
 )
 
 add_library(${PROJECT_NAME} STATIC ${SOURCE_FILES})
