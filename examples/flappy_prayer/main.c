@@ -54,9 +54,12 @@ static const Color WAX = {238, 226, 200, 255};
 static const Color WAX_SHADE = {206, 188, 158, 255};
 static const Color BANNER = {132, 36, 58, 255};
 static const Color GILT = {232, 184, 88, 255};
-static const Color SKIN = {244, 204, 168, 255};
 static const Color INK = {44, 26, 40, 255};
-static const Color SLEEVE = {70, 110, 160, 255};
+static const Color SKIN = {255, 204, 64, 255};
+static const Color SKIN_SHADE = {240, 164, 40, 255};
+static const Color SKIN_LINE = {176, 98, 24, 255};
+static const Color SLEEVE = {74, 144, 216, 255};
+static const Color SLEEVE_SHADE = {44, 100, 172, 255};
 
 // Each part of the night has a name and a window color
 typedef struct
@@ -418,44 +421,56 @@ static Vector2 posePoint(Pose pose, float x, float y)
                 pose.origin.y + (x * sinf(radians)) + (y * cosf(radians)));
 }
 
-static void drawLimb(Pose pose, Vector2 from, Vector2 to, float thickness, Color color)
+// A rounded shape that changes from one radius to another along its length
+static void drawTaper(Pose pose, Vector2 from, Vector2 to, float fromRadius, float toRadius, Color color)
 {
-    Vector2 a = posePoint(pose, from.x, from.y);
-    Vector2 b = posePoint(pose, to.x, to.y);
-    DrawLineEx(a, b, thickness, color);
-    DrawCircleV(a, thickness * 0.5f, color);
-    DrawCircleV(b, thickness * 0.5f, color);
+    constexpr int steps = 24;
+    for (int i = 0; i <= steps; i++)
+    {
+        float t = (float) i / steps;
+        Vector2 point = posePoint(pose, from.x + ((to.x - from.x) * t), from.y + ((to.y - from.y) * t));
+        DrawCircleV(point, fromRadius + ((toRadius - fromRadius) * t), color);
+    }
+}
+
+// One hand and its sleeve. The side is -1 for left and 1 for right
+static void drawHand(Pose pose, float side, float spread, float grow, Color skin, Color sleeve)
+{
+    // The sleeve has flat ends, so it is a thick line instead of a rounded shape
+    DrawLineEx(posePoint(pose, side * (10 - (grow * 0.4f)), 13 - grow),
+               posePoint(pose, side * (17 + spread + (grow * 0.4f)), 29 - spread + grow),
+               19 + (grow * 2),
+               sleeve);
+    drawTaper(pose, VEC2(side * 9.5f, 14), VEC2(side * 9.5f, 2), 7 + grow, 9 + grow, skin);        // Wrist
+    drawTaper(pose, VEC2(side * 9.5f, 2), VEC2(side * 7, -13), 9 + grow, 7 + grow, skin);          // Palm
+    drawTaper(pose, VEC2(side * 7, -13), VEC2(side * 4.2f, -29), 7 + grow, 4.2f + grow, skin);     // Fingers
 }
 
 /*
- * Two mirrored hands seen from the front, pressed together at the fingertips.
- * Everything is drawn twice: a bigger dark pass first, which leaves an outline.
+ * Two mirrored hands pressed together. They are drawn in layers: a slightly
+ * bigger outline, the shaded edge, and then the lit surface on top.
  */
 static void drawPrayingHands(Pose pose, float flap)
 {
     float spread = 7 * flap; // The sleeves swing out like wings during a flap
-    for (int pass = 0; pass < 2; pass++)
+    for (int side = -1; side <= 1; side += 2)
     {
-        bool isOutline = pass == 0;
-        float extra = isOutline ? 5 : 0;
-        for (int side = -1; side <= 1; side += 2)
-        {
-            float s = (float) side;
-            drawLimb(pose,
-                     VEC2(s * 11, 17),
-                     VEC2(s * (19 + spread), 27 - spread),
-                     17 + extra,
-                     isOutline ? INK : SLEEVE);
-            drawLimb(pose, VEC2(s * 9, 13), VEC2(s * 12, 17), 15 + extra, isOutline ? INK : GILT);
-            drawLimb(pose, VEC2(s * 7, 8), VEC2(s * 5, -8), 13 + extra, isOutline ? INK : SKIN);
-            drawLimb(pose, VEC2(s * 5, -8), VEC2(s * 3.5f, -25), 7.5f + extra, isOutline ? INK : SKIN);
-            drawLimb(pose, VEC2(s * 10, 5), VEC2(s * 9, -7), 6 + extra, isOutline ? INK : SKIN);
-        }
+        drawHand(pose, (float) side, spread, 1.6f, SKIN_LINE, INK);
     }
-    // The line between the palms, and the thumbs
-    DrawLineEx(posePoint(pose, 0, -27), posePoint(pose, 0, 14), 2, INK);
-    DrawLineEx(posePoint(pose, -6, 3), posePoint(pose, -6, -7), 1.5f, INK);
-    DrawLineEx(posePoint(pose, 6, 3), posePoint(pose, 6, -7), 1.5f, INK);
+    for (int side = -1; side <= 1; side += 2)
+    {
+        drawHand(pose, (float) side, spread, 0, SKIN_SHADE, SLEEVE_SHADE);
+        drawHand(pose, (float) side, spread, -1.6f, SKIN, SLEEVE);
+    }
+
+    DrawLineEx(posePoint(pose, 0, -32), posePoint(pose, 0, 14), 2, SKIN_LINE);
+    for (int side = -1; side <= 1; side += 2)
+    {
+        float s = (float) side;
+        // The thumb's outline stops halfway down, where the thumb joins the palm
+        drawTaper(pose, VEC2(s * 7.2f, 4), VEC2(s * 4.6f, -8), 5.6f, 4.4f, SKIN_SHADE);
+        drawTaper(pose, VEC2(s * 8.4f, 9), VEC2(s * 4.6f, -8), 4.6f, 2.8f, SKIN);
+    }
 }
 
 static void drawHands()
@@ -526,6 +541,7 @@ int main()
     tMemInit();
     srandom((unsigned) time(nullptr));
 
+    SetConfigFlags(FLAG_MSAA_4X_HINT); // Smooth edges
     prayEngineInitWithSize("Flappy Prayer", (int) WORLD_WIDTH, (int) WORLD_HEIGHT);
 
     prayRegisterDefaultComponents();
