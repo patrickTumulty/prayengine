@@ -46,6 +46,23 @@ static void updateEngineStats()
 #endif
 }
 
+static void drawWorldSpace(Scene *scene)
+{
+    switch (scene->mode)
+    {
+    case SCENE_2D:
+        BeginMode2D(*prayGetCamera());
+        praySystemsRunRenderUpdateWorldSpace(&scene->systemsContext);
+        EndMode2D();
+        break;
+    case SCENE_3D:
+        BeginMode3D(*prayGetCamera3D());
+        praySystemsRunRenderUpdateWorldSpace(&scene->systemsContext);
+        EndMode3D();
+        break;
+    }
+}
+
 static void runFrame(Scene *scene)
 {
     prayStatsFrameBegin();
@@ -59,10 +76,12 @@ static void runFrame(Scene *scene)
 
     ClearBackground(DARKGRAY);
 
+    prayStatsBeginGpu("Prepare drawing");
+    praySystemsRunRenderPrepare(&scene->systemsContext);
+    prayStatsEnd();
+
     prayStatsBeginGpu("Draw world");
-    BeginMode2D(*prayGetCamera());
-    praySystemsRunRenderUpdateWorldSpace(&scene->systemsContext);
-    EndMode2D();
+    drawWorldSpace(scene);
     prayStatsEnd();
 
     prayStatsBeginGpu("Draw screen");

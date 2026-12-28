@@ -33,6 +33,11 @@ Scene *praySceneNew(char *name, SceneCallbacks callbacks)
     return scene;
 }
 
+void praySceneSetMode(Scene *scene, SceneMode mode)
+{
+    scene->mode = mode;
+}
+
 void praySceneFree(Scene *scene)
 {
     praySystemsContextDestroy(&scene->systemsContext);

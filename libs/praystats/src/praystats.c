@@ -2,13 +2,16 @@
 #include "praystats.h"
 #include "common_utils.h"
 #include "logging_facade.h"
+#include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <time.h>
 
 constexpr int MAX_DEPTH = 32;
-constexpr double SUMMARY_MS = 500;
+constexpr int SUMMARY_MS = 500;
+constexpr int MAX_SUMMARIES = PRAY_STATS_MAX_WINDOW * 1000 / SUMMARY_MS;
+constexpr int MAX_FRAMES = 32768;
 
 typedef struct
 {
@@ -29,6 +32,7 @@ typedef struct
     double gpuMs;
     int gpuTimes;
 
+    float slowestOfSummaries[MAX_SUMMARIES];
     PrayStatsSection summary;
 } Section;
 
@@ -46,6 +50,7 @@ typedef struct
     double highest;
     int framesUsed;
 
+    double highestOfSummaries[MAX_SUMMARIES];
     PrayStatsValue summary;
     bool isInSummary;
 } Value;
@@ -57,6 +62,13 @@ typedef struct
     bool hasGpuTiming;
     int gpuTiming;
 } OpenSection;
+
+typedef struct
+{
+    double endMs;
+    float frameMs;
+    float processingMs;
+} Frame;
 
 typedef struct
 {
@@ -72,15 +84,13 @@ typedef struct
     Value values[PRAY_STATS_MAX_VALUES];
     int valueCount;
 
-    float history[PRAY_STATS_HISTORY_LENGTH];
-    float processingHistory[PRAY_STATS_HISTORY_LENGTH];
-    int historyCount;
-    int historyNext;
+    int frameCount; // In frameHistory
+    int nextFrame;
+    int summaryCount; // Since it was enabled
 
     // Since the last summary
     double totalMs;
     double totalProcessingMs;
-    double slowestProcessingMs;
     int frames;
 
     PrayStatsFrame summary;
@@ -89,8 +99,10 @@ typedef struct
 } Stats;
 
 static bool isEnabled = false;
+static float windowSeconds = PRAY_STATS_DEFAULT_WINDOW;
 static PrayStatsGpuTimer gpuTimer = {};
 static Stats stats = {.firstSection = PRAY_STATS_NONE};
+static Frame frameHistory[MAX_FRAMES]; // Not in stats, which is copied to reset it
 
 static double nowMs()
 {
@@ -116,6 +128,17 @@ void prayStatsSetEnabled(bool enabled)
 bool prayStatsIsEnabled()
 {
     return isEnabled;
+}
+
+void prayStatsSetWindow(float seconds)
+{
+    constexpr float SHORTEST = (float)SUMMARY_MS / 1000;
+    windowSeconds = MIN(MAX(seconds, SHORTEST), PRAY_STATS_MAX_WINDOW);
+}
+
+float prayStatsGetWindow()
+{
+    return windowSeconds;
 }
 
 bool prayStatsIsCollecting()
@@ -257,6 +280,10 @@ static Value *findOrAddValue(const char *name)
     Value *value = &stats.values[stats.valueCount++];
     *value = (Value){};
     snprintf(value->name, sizeof(value->name), "%s", name);
+    for (int i = 0; i < MAX_SUMMARIES; i++)
+    {
+        value->highestOfSummaries[i] = -INFINITY;
+    }
     return value;
 }
 
@@ -328,16 +355,48 @@ static void finishFrameOfValues()
     }
 }
 
+// How many of the last summaries are in the window, including the one being made
+static int summariesInWindow()
+{
+    return MIN((int)ceil(windowSeconds * 1000 / SUMMARY_MS), stats.summaryCount + 1);
+}
+
+static int summaryIndex(int age)
+{
+    return (stats.summaryCount - age) % MAX_SUMMARIES;
+}
+
+static float slowestInWindow(const Section *section)
+{
+    float slowest = 0;
+    for (int age = 0; age < summariesInWindow(); age++)
+    {
+        slowest = MAX(slowest, section->slowestOfSummaries[summaryIndex(age)]);
+    }
+    return slowest;
+}
+
+static double highestInWindow(const Value *value)
+{
+    double highest = -INFINITY;
+    for (int age = 0; age < summariesInWindow(); age++)
+    {
+        highest = MAX(highest, value->highestOfSummaries[summaryIndex(age)]);
+    }
+    return highest;
+}
+
 static void summarizeSections()
 {
     for (int i = 0; i < stats.sectionCount; i++)
     {
         Section *section = &stats.sections[i];
+        section->slowestOfSummaries[summaryIndex(0)] = (float)section->slowestMs;
         section->summary = (PrayStatsSection){
             .name = section->name,
             .depth = section->depth,
             .averageMs = (float)(section->totalMs / stats.frames),
-            .slowestMs = (float)section->slowestMs,
+            .slowestMs = slowestInWindow(section),
             .callsPerFrame = (float)section->calls / (float)stats.frames,
             .hasGpuTime = section->gpuTimes > 0,
             .gpuMs = (float)(section->gpuMs / stats.frames),
@@ -357,12 +416,26 @@ static void summarizeValues()
         Value *value = &stats.values[i];
         // A counter that wasn't used in a frame was 0, but any other value is unknown
         int frames = value->isCounter ? stats.frames : MAX(value->framesUsed, 1);
-        value->summary = (PrayStatsValue){value->name, value->total / frames, value->highest};
+        value->highestOfSummaries[summaryIndex(0)] = value->framesUsed > 0 ? value->highest : -INFINITY;
+        value->summary = (PrayStatsValue){value->name, value->total / frames, highestInWindow(value)};
         value->isInSummary = value->framesUsed > 0;
         value->total = 0;
         value->highest = 0;
         value->framesUsed = 0;
     }
+}
+
+// 0 is the last frame
+static const Frame *frameOfAge(int age)
+{
+    return &frameHistory[(stats.nextFrame - 1 - age + MAX_FRAMES) % MAX_FRAMES];
+}
+
+static void addToHistory(Frame frame)
+{
+    frameHistory[stats.nextFrame] = frame;
+    stats.nextFrame = (stats.nextFrame + 1) % MAX_FRAMES;
+    stats.frameCount = MIN(stats.frameCount + 1, MAX_FRAMES);
 }
 
 static int compareFloats(const void *a, const void *b)
@@ -374,8 +447,16 @@ static int compareFloats(const void *a, const void *b)
 
 static void summarizeFrames()
 {
-    float sorted[PRAY_STATS_HISTORY_LENGTH];
-    int count = prayStatsGetFrameHistory(sorted);
+    static float sorted[MAX_FRAMES];
+    double windowStartMs = frameOfAge(0)->endMs - (windowSeconds * 1000);
+    float slowestProcessingMs = 0;
+    int count = 0;
+    while (count < stats.frameCount && frameOfAge(count)->endMs > windowStartMs)
+    {
+        const Frame *frame = frameOfAge(count);
+        slowestProcessingMs = MAX(slowestProcessingMs, frame->processingMs);
+        sorted[count++] = frame->frameMs;
+    }
     qsort(sorted, (size_t)count, sizeof(float), compareFloats);
     int rank = ((count * 99) + 99) / 100; // Rounded up
     float averageMs = (float)(stats.totalMs / stats.frames);
@@ -385,7 +466,7 @@ static void summarizeFrames()
         .slowestMs = sorted[count - 1],
         .percentile99Ms = sorted[rank - 1],
         .processingMs = (float)(stats.totalProcessingMs / stats.frames),
-        .slowestProcessingMs = (float)stats.slowestProcessingMs,
+        .slowestProcessingMs = slowestProcessingMs,
     };
 }
 
@@ -419,15 +500,12 @@ void prayStatsFrameEnd()
         }
     }
 
-    double frameMs = nowMs() - stats.frameStartMs;
+    double endMs = nowMs();
+    double frameMs = endMs - stats.frameStartMs;
     double processingMs = frameMs - presentMsOfFrame();
-    stats.history[stats.historyNext] = (float)frameMs;
-    stats.processingHistory[stats.historyNext] = (float)processingMs;
-    stats.historyNext = (stats.historyNext + 1) % PRAY_STATS_HISTORY_LENGTH;
-    stats.historyCount = MIN(stats.historyCount + 1, PRAY_STATS_HISTORY_LENGTH);
+    addToHistory((Frame){endMs, (float)frameMs, (float)processingMs});
     stats.totalMs += frameMs;
     stats.totalProcessingMs += processingMs;
-    stats.slowestProcessingMs = MAX(stats.slowestProcessingMs, processingMs);
     stats.frames++;
     finishFrameOfSections();
     finishFrameOfValues();
@@ -437,9 +515,9 @@ void prayStatsFrameEnd()
         summarizeFrames();
         summarizeSections();
         summarizeValues();
+        stats.summaryCount++;
         stats.totalMs = 0;
         stats.totalProcessingMs = 0;
-        stats.slowestProcessingMs = 0;
         stats.frames = 0;
     }
 }
@@ -451,24 +529,34 @@ PrayStatsFrame prayStatsGetFrame()
     return stats.summary;
 }
 
-static int copyHistory(const float history[PRAY_STATS_HISTORY_LENGTH], float milliseconds[PRAY_STATS_HISTORY_LENGTH])
+void prayStatsGetHistory(PrayStatsSlice slices[], int count)
 {
-    int oldest = stats.historyNext - stats.historyCount + PRAY_STATS_HISTORY_LENGTH;
-    for (int i = 0; i < stats.historyCount; i++)
+    memset(slices, 0, (size_t)count * sizeof(PrayStatsSlice));
+    if (stats.frameCount == 0)
     {
-        milliseconds[i] = history[(oldest + i) % PRAY_STATS_HISTORY_LENGTH];
+        return;
     }
-    return stats.historyCount;
-}
-
-int prayStatsGetFrameHistory(float milliseconds[PRAY_STATS_HISTORY_LENGTH])
-{
-    return copyHistory(stats.history, milliseconds);
-}
-
-int prayStatsGetProcessingHistory(float milliseconds[PRAY_STATS_HISTORY_LENGTH])
-{
-    return copyHistory(stats.processingHistory, milliseconds);
+    // Slices start at fixed times and not at the last frame, or frames would keep moving between them and the graph
+    // would flicker
+    double sliceMs = windowSeconds * 1000 / count;
+    i64 oldestSlice = (i64)(frameOfAge(0)->endMs / sliceMs) - count + 1;
+    for (int age = 0; age < stats.frameCount; age++)
+    {
+        const Frame *frame = frameOfAge(age);
+        i64 last = (i64)(frame->endMs / sliceMs) - oldestSlice;
+        if (last < 0)
+        {
+            return;
+        }
+        // From the end of the previous frame, so that there are no gaps
+        double startMs = age + 1 < stats.frameCount ? frameOfAge(age + 1)->endMs : frame->endMs - frame->frameMs;
+        i64 first = MIN((i64)(startMs / sliceMs) - oldestSlice + 1, last);
+        for (i64 i = MAX(first, 0); i <= last; i++)
+        {
+            slices[i].frameMs = MAX(slices[i].frameMs, frame->frameMs);
+            slices[i].processingMs = MAX(slices[i].processingMs, frame->processingMs);
+        }
+    }
 }
 
 static int nextSection(int index)

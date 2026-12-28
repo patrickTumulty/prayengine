@@ -140,11 +140,11 @@ rc_t memoryBlockManagerReleasePtr(MemoryBlockManager *manager, void *ptr)
 
     MemoryBlockManagerInternal *internal = manager->internal;
     MemoryBlock *memoryBlock = ptr - sizeof(MemoryBlock);
-    bool magicIsValid = memoryBlock->magic == MEM_BLOCK_MAGIC_NUMBER;
-    bool blockBelongsToManager = memoryBlock->internal == internal;
+    [[maybe_unused]] bool magicIsValid = memoryBlock->magic == MEM_BLOCK_MAGIC_NUMBER;
+    [[maybe_unused]] bool blockBelongsToManager = memoryBlock->internal == internal;
     assert(magicIsValid && blockBelongsToManager);
 
-    lnode_t *node = llist_remove(&internal->activeMemoryBlocks, &memoryBlock->node);
+    [[maybe_unused]] lnode_t *node = llist_remove(&internal->activeMemoryBlocks, &memoryBlock->node);
     assert(node != nullptr); // Something is up, this block wasn't active
     llist_append(&internal->freeMemoryBlocks, &memoryBlock->node);
 

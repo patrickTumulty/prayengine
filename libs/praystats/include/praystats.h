@@ -31,7 +31,8 @@
 constexpr int PRAY_STATS_NAME_LENGTH = 50;     // Longer names are cut off
 constexpr int PRAY_STATS_MAX_SECTIONS = 128;   // Any more are ignored
 constexpr int PRAY_STATS_MAX_VALUES = 64;      // Any more are ignored
-constexpr int PRAY_STATS_HISTORY_LENGTH = 240; // Frames
+constexpr float PRAY_STATS_DEFAULT_WINDOW = 5; // Seconds
+constexpr int PRAY_STATS_MAX_WINDOW = 30;      // Seconds. Shorter at more than 1000 frames per second
 constexpr int PRAY_STATS_NONE = -1;
 
 void prayStatsBegin(const char *name);
@@ -44,18 +45,23 @@ void prayStatsSet(const char *name, double value);
 void prayStatsSetEnabled(bool isEnabled);
 bool prayStatsIsEnabled();
 
+// How far back the history goes. Earlier frames are kept, so making it longer shows them right away.
+void prayStatsSetWindow(float seconds);
+float prayStatsGetWindow();
+
 /*
- * Results. They are summaries of about half a second, so that they can be read
- * while they change. Sections and values that weren't used in that time are
- * left out.
+ * Results. They are updated about every half second, so that they can be read
+ * while they change. Averages are of that half second, and the slowest and
+ * highest ones are of the whole window. Sections and values that weren't used in
+ * the last half second are left out.
  */
 
 typedef struct
 {
     float fps;
     float averageMs;
-    float slowestMs;      // Of the history
-    float percentile99Ms; // Of the history. 99 of 100 frames were at least this fast
+    float slowestMs;
+    float percentile99Ms; // Of the window. 99 of 100 frames were at least this fast
     // How long the CPU works on a frame. The times above also include PRAY_STATS_PRESENT.
     float processingMs;
     float slowestProcessingMs;
@@ -81,10 +87,15 @@ typedef struct
 
 PrayStatsFrame prayStatsGetFrame();
 
-// Oldest first. Returns how many of the times were written.
-int prayStatsGetFrameHistory(float milliseconds[PRAY_STATS_HISTORY_LENGTH]);
-// The same frames, but only how long the CPU worked on them
-int prayStatsGetProcessingHistory(float milliseconds[PRAY_STATS_HISTORY_LENGTH]);
+// The slowest frame in a part of the window. A frame that is longer than that is in all of the parts that it covers.
+typedef struct
+{
+    float frameMs; // 0 when there were no frames yet
+    float processingMs;
+} PrayStatsSlice;
+
+// Divides the window into equal parts, for a graph. Oldest first.
+void prayStatsGetHistory(PrayStatsSlice slices[], int count);
 
 // Sections come right after the one that they are inside of
 int prayStatsGetSections(PrayStatsSection sections[PRAY_STATS_MAX_SECTIONS]);

@@ -26,7 +26,13 @@ constexpr int LINE_HEIGHT = 13;
 constexpr int INDENT = 10;
 constexpr int GRAPH_HEIGHT = 50;
 
+constexpr int GRAPH_BARS = 240;
+
 constexpr int NO_COLUMN = 0;
+
+// What the window key switches between, in seconds
+static const float WINDOWS[] = {2, 5, 10, 30};
+constexpr int WINDOW_COUNT = sizeof(WINDOWS) / sizeof(WINDOWS[0]);
 
 typedef struct
 {
@@ -178,34 +184,130 @@ static float graphScaleMs(float highestMs)
                                    : 10 * power;
 }
 
+static const char *specialKeyName(KeyboardKey key)
+{
+    switch (key)
+    {
+    case KEY_SPACE:
+        return "Space";
+    case KEY_ESCAPE:
+        return "Escape";
+    case KEY_ENTER:
+        return "Enter";
+    case KEY_TAB:
+        return "Tab";
+    case KEY_BACKSPACE:
+        return "Backspace";
+    case KEY_INSERT:
+        return "Insert";
+    case KEY_DELETE:
+        return "Delete";
+    case KEY_RIGHT:
+        return "Right";
+    case KEY_LEFT:
+        return "Left";
+    case KEY_DOWN:
+        return "Down";
+    case KEY_UP:
+        return "Up";
+    case KEY_PAGE_UP:
+        return "Page Up";
+    case KEY_PAGE_DOWN:
+        return "Page Down";
+    case KEY_HOME:
+        return "Home";
+    case KEY_END:
+        return "End";
+    case KEY_CAPS_LOCK:
+        return "Caps Lock";
+    case KEY_SCROLL_LOCK:
+        return "Scroll Lock";
+    case KEY_NUM_LOCK:
+        return "Num Lock";
+    case KEY_PRINT_SCREEN:
+        return "Print Screen";
+    case KEY_PAUSE:
+        return "Pause";
+    case KEY_LEFT_SHIFT:
+        return "Left Shift";
+    case KEY_LEFT_CONTROL:
+        return "Left Control";
+    case KEY_LEFT_ALT:
+        return "Left Alt";
+    case KEY_LEFT_SUPER:
+        return "Left Super";
+    case KEY_RIGHT_SHIFT:
+        return "Right Shift";
+    case KEY_RIGHT_CONTROL:
+        return "Right Control";
+    case KEY_RIGHT_ALT:
+        return "Right Alt";
+    case KEY_RIGHT_SUPER:
+        return "Right Super";
+    case KEY_KB_MENU:
+        return "Menu";
+    case KEY_KP_ENTER:
+        return "Keypad Enter";
+    default:
+        return nullptr;
+    }
+}
+
+static const char *keyName(KeyboardKey key)
+{
+    if (key >= KEY_F1 && key <= KEY_F12)
+    {
+        return TextFormat("F%d", key - KEY_F1 + 1);
+    }
+    const char *special = specialKeyName(key);
+    if (special != nullptr)
+    {
+        return special;
+    }
+    // raylib only names the keys that type something, but follows the keyboard's layout
+    const char *typed = GetKeyName(key);
+    if (typed == nullptr || typed[0] == '\0')
+    {
+        return TextFormat("key %d", key);
+    }
+    bool isKeypad = key >= KEY_KP_0 && key <= KEY_KP_EQUAL;
+    return TextFormat(isKeypad ? "Keypad %s" : "%s", TextToUpper(typed));
+}
+
+static const char *windowLabel()
+{
+    const char *window = TextFormat("last %g s", prayStatsGetWindow());
+    return options.windowKey == KEY_NULL ? window : TextFormat("%s (%s)", window, keyName(options.windowKey));
+}
+
 /*
  * The bars are as high as the processing time, because waiting for the display
  * hides any spike that still fits in a frame. Their color is that of the whole
- * frame, so that frames that were late for another reason also stand out.
+ * frame, so that frames that were late for another reason also stand out. Each
+ * one is the slowest frame of its time, so no spike is lost at high frame rates.
  */
 static void drawGraph(Panel *panel)
 {
-    float processing[PRAY_STATS_HISTORY_LENGTH];
-    float wholeFrames[PRAY_STATS_HISTORY_LENGTH];
-    int count = prayStatsGetProcessingHistory(processing);
-    prayStatsGetFrameHistory(wholeFrames);
+    PrayStatsSlice slices[GRAPH_BARS];
+    prayStatsGetHistory(slices, GRAPH_BARS);
     float highestMs = 0;
-    for (int i = 0; i < count; i++)
+    for (int i = 0; i < GRAPH_BARS; i++)
     {
-        highestMs = MAX(highestMs, processing[i]);
+        highestMs = MAX(highestMs, slices[i].processingMs);
     }
     float scaleMs = graphScaleMs(highestMs);
 
     int width = scaled(panel, contentWidth(panel));
     float height = (float)scaled(panel, GRAPH_HEIGHT);
-    float barWidth = (float)width / PRAY_STATS_HISTORY_LENGTH;
+    float barWidth = (float)width / GRAPH_BARS;
     float bottom = (float)panel->y + height;
-    for (int i = 0; i < count; i++)
+    for (int i = 0; i < GRAPH_BARS; i++)
     {
-        float barHeight = height * MIN(processing[i] / scaleMs, 1);
-        float x = (float)panel->x + (barWidth * (float)(PRAY_STATS_HISTORY_LENGTH - count + i));
+        float barHeight = height * MIN(slices[i].processingMs / scaleMs, 1);
+        float x = (float)panel->x + (barWidth * (float)i);
         // Anything thinner than a pixel can disappear, and that could be the spike
-        DrawRectangleRec((Rectangle){x, bottom - barHeight, MAX(barWidth, 1), barHeight}, frameColor(wholeFrames[i]));
+        DrawRectangleRec((Rectangle){x, bottom - barHeight, MAX(barWidth, 1), barHeight},
+                         frameColor(slices[i].frameMs));
     }
     DrawLine(panel->x, panel->y, panel->x + width, panel->y, Fade(FAINT_COLOR, 0.5f));
     if (targetMs() < scaleMs)
@@ -216,6 +318,10 @@ static void drawGraph(Panel *panel)
     const char *scaleText = TextFormat("%.0f ms", scaleMs);
     DrawRectangle(panel->x, panel->y, MeasureText(scaleText, panel->textSize), panel->textSize, backgroundColor());
     drawText(panel, scaleText, 0, FAINT_COLOR);
+    const char *windowText = windowLabel();
+    int windowWidth = MeasureText(windowText, panel->textSize);
+    DrawRectangle(panel->x + width - windowWidth, panel->y, windowWidth, panel->textSize, backgroundColor());
+    drawRightAligned(panel, windowText, contentWidth(panel), FAINT_COLOR);
     panel->y += scaled(panel, GRAPH_HEIGHT + 6);
 }
 
@@ -341,96 +447,6 @@ static void drawOverlay()
     drawValues(&panel, values, valueCount);
 }
 
-static const char *specialKeyName(KeyboardKey key)
-{
-    switch (key)
-    {
-    case KEY_SPACE:
-        return "Space";
-    case KEY_ESCAPE:
-        return "Escape";
-    case KEY_ENTER:
-        return "Enter";
-    case KEY_TAB:
-        return "Tab";
-    case KEY_BACKSPACE:
-        return "Backspace";
-    case KEY_INSERT:
-        return "Insert";
-    case KEY_DELETE:
-        return "Delete";
-    case KEY_RIGHT:
-        return "Right";
-    case KEY_LEFT:
-        return "Left";
-    case KEY_DOWN:
-        return "Down";
-    case KEY_UP:
-        return "Up";
-    case KEY_PAGE_UP:
-        return "Page Up";
-    case KEY_PAGE_DOWN:
-        return "Page Down";
-    case KEY_HOME:
-        return "Home";
-    case KEY_END:
-        return "End";
-    case KEY_CAPS_LOCK:
-        return "Caps Lock";
-    case KEY_SCROLL_LOCK:
-        return "Scroll Lock";
-    case KEY_NUM_LOCK:
-        return "Num Lock";
-    case KEY_PRINT_SCREEN:
-        return "Print Screen";
-    case KEY_PAUSE:
-        return "Pause";
-    case KEY_LEFT_SHIFT:
-        return "Left Shift";
-    case KEY_LEFT_CONTROL:
-        return "Left Control";
-    case KEY_LEFT_ALT:
-        return "Left Alt";
-    case KEY_LEFT_SUPER:
-        return "Left Super";
-    case KEY_RIGHT_SHIFT:
-        return "Right Shift";
-    case KEY_RIGHT_CONTROL:
-        return "Right Control";
-    case KEY_RIGHT_ALT:
-        return "Right Alt";
-    case KEY_RIGHT_SUPER:
-        return "Right Super";
-    case KEY_KB_MENU:
-        return "Menu";
-    case KEY_KP_ENTER:
-        return "Keypad Enter";
-    default:
-        return nullptr;
-    }
-}
-
-static const char *keyName(KeyboardKey key)
-{
-    if (key >= KEY_F1 && key <= KEY_F12)
-    {
-        return TextFormat("F%d", key - KEY_F1 + 1);
-    }
-    const char *special = specialKeyName(key);
-    if (special != nullptr)
-    {
-        return special;
-    }
-    // raylib only names the keys that type something, but follows the keyboard's layout
-    const char *typed = GetKeyName(key);
-    if (typed == nullptr || typed[0] == '\0')
-    {
-        return TextFormat("key %d", key);
-    }
-    bool isKeypad = key >= KEY_KP_0 && key <= KEY_KP_EQUAL;
-    return TextFormat(isKeypad ? "Keypad %s" : "%s", TextToUpper(typed));
-}
-
 static void drawHint()
 {
     int textSize = pickTextSize();
@@ -440,11 +456,28 @@ static void drawHint()
     DrawText(text, (int)inside.x, (int)inside.y, textSize, TEXT_COLOR);
 }
 
+// The next longer one, or the shortest one after the longest
+static float nextWindow()
+{
+    for (int i = 0; i < WINDOW_COUNT; i++)
+    {
+        if (WINDOWS[i] > prayStatsGetWindow())
+        {
+            return WINDOWS[i];
+        }
+    }
+    return WINDOWS[0];
+}
+
 static void overlaySystemUpdate()
 {
     if (options.toggleKey != KEY_NULL && IsKeyPressed(options.toggleKey))
     {
         prayStatsSetEnabled(!prayStatsIsEnabled());
+    }
+    if (options.windowKey != KEY_NULL && prayStatsIsEnabled() && IsKeyPressed(options.windowKey))
+    {
+        prayStatsSetWindow(nextWindow());
     }
 }
 
@@ -476,6 +509,7 @@ void prayStatsOverlaySetToggleKey(KeyboardKey key)
 void prayRegisterStatsOverlay(SystemsContext *context, StatsOverlayOptions overlayOptions)
 {
     options = overlayOptions;
+    prayStatsSetWindow(options.windowSeconds > 0 ? options.windowSeconds : PRAY_STATS_DEFAULT_WINDOW);
     if (options.startsVisible)
     {
         prayStatsSetEnabled(true);

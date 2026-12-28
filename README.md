@@ -51,6 +51,25 @@ registerComponent(Player, nullptr, nullptr);
 
 To identify a component in a save file, write `typeid(T)`. It is a hash of the type's name, so it is the same on every run. When loading, `prayComponentFindByTypeId` turns it back into a type handle. Types also have a runtime ID, which the engine uses for fast lookups. It can change between runs, so never save it.
 
+## Drawing in 2D and 3D
+
+Every frame, the engine calls these for all systems, in this order:
+
+| Callback | Used for |
+| --- | --- |
+| `renderPrepare` | Drawing to textures that the scene needs, like shadow maps. There is no camera yet |
+| `renderUpdateWorldSpace` | The game world, seen through the camera |
+| `renderUpdateScreenSpace` | The UI, in pixels of the window and on top of the world |
+
+Scenes are 2D, and use `prayGetCamera()`. To make one 3D, set its mode, and move `prayGetCamera3D()` in a `gameUpdate`:
+
+```c
+Scene *scene = praySceneNew("Level", (SceneCallbacks){.init = initLevel});
+praySceneSetMode(scene, SCENE_3D);
+```
+
+Each scene has its own mode, so a 2D menu can load a 3D level.
+
 ## Performance Stats
 
 An optional overlay shows how long everything takes: the frame rate, how long a frame takes to process, a graph of the last frames to spot spikes with, CPU and GPU times for every system, draw calls, triangles and entities. Register it last, so that it is drawn on top:
@@ -60,6 +79,8 @@ prayRegisterStatsOverlay(systems, (StatsOverlayOptions){.toggleKey = KEY_F3});
 ```
 
 While it is hidden, a hint in the corner says which key shows it: "Press F3 to show stats". It follows `toggleKey`, also when `prayStatsOverlaySetToggleKey` changes it later. Set `hidesHint` to leave the hint out. The text grows with the window, or set `textSize` to choose it yourself. `opacity` sets how much of the game shows through the background.
+
+`windowSeconds` sets how much time the graph and the slowest times cover, up to 30 seconds. It is 5 by default. Set `windowKey` to switch between 2, 5, 10 and 30 seconds while playing.
 
 Add your own sections and values with `praystats.h`. Sections can be nested, and show up under the system that they are in:
 
@@ -81,8 +102,9 @@ Nothing is measured until the overlay is shown, or `prayStatsSetEnabled(true)` i
 Some things to know when reading them:
 
 - The max FPS is an estimate of the frame rate without waiting for the display. It is based on the frame processing time, or the GPU time if that is longer.
-- The graph shows the processing time of the last 240 frames, so spikes stand out even when they still fit in a frame. The number in its corner is the time at the top. Yellow and red frames took longer than the target in total, and the white line is that target, once the graph reaches it.
+- The graph shows the processing time, and each bar is the slowest frame of its moment, so spikes stand out even when they still fit in a frame. The number in its corner is the time at the top. Yellow and red frames took longer than the target in total, and the white line is that target, once the graph reaches it.
 - "Present and wait" includes waiting for the display. "Frame processing" at the top leaves it out, and is the time that the CPU works on one frame.
+- Averages are of the last half second. "Slowest", "highest" and the 99% are of the whole window.
 - GPU times need desktop OpenGL with timestamps, which macOS doesn't have.
 - The memory values only show up in debug builds, where `tmem` keeps track of allocations.
 

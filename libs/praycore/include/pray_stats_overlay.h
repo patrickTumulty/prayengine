@@ -17,12 +17,14 @@ typedef enum
 typedef struct
 {
     KeyboardKey toggleKey; // KEY_NULL for none. prayStatsSetEnabled does the same
+    KeyboardKey windowKey; // Switches between 2, 5, 10 and 30 seconds of history while it is shown. KEY_NULL for none
     bool startsVisible;
     bool hidesHint; // Leaves out "Press F3 to show stats", which names the toggle key
     StatsCorner corner;
-    int textSize;  // 0 picks one that fits the window. Multiples of 10 are the sharpest
-    float opacity; // Of the background, up to 1. 0 picks one that the game shows through
-    int targetFps; // For the line and the colors in the graph. 0 is 60
+    int textSize;        // 0 picks one that fits the window. Multiples of 10 are the sharpest
+    float opacity;       // Of the background, up to 1. 0 picks one that the game shows through
+    float windowSeconds; // How much history it starts with. 0 is PRAY_STATS_DEFAULT_WINDOW
+    int targetFps;       // For the line and the colors in the graph. 0 is 60
 } StatsOverlayOptions;
 
 /*

@@ -93,15 +93,12 @@ static void unusedSectionsTest()
 static void frameTest()
 {
     restart();
-    int frames = runFrames(emptyFrame);
+    runFrames(emptyFrame);
     PrayStatsFrame frame = prayStatsGetFrame();
     CU_ASSERT(frame.averageMs >= 50);
     CU_ASSERT(frame.slowestMs >= frame.averageMs);
     CU_ASSERT(frame.percentile99Ms <= frame.slowestMs);
     CU_ASSERT_DOUBLE_EQUAL(frame.fps, 1000 / frame.averageMs, 0.01);
-
-    float history[PRAY_STATS_HISTORY_LENGTH];
-    CU_ASSERT_EQUAL(prayStatsGetFrameHistory(history), frames);
 }
 
 static void processingFrame(int)
@@ -117,39 +114,100 @@ static void processingFrame(int)
 static void processingTest()
 {
     restart();
-    int frames = runFrames(processingFrame);
+    runFrames(processingFrame);
     PrayStatsFrame frame = prayStatsGetFrame();
     CU_ASSERT(frame.averageMs >= 115);
     CU_ASSERT(frame.processingMs >= 55);
     CU_ASSERT(frame.processingMs <= frame.averageMs - 60);
     CU_ASSERT(frame.slowestProcessingMs >= frame.processingMs);
 
-    float frameHistory[PRAY_STATS_HISTORY_LENGTH];
-    float processingHistory[PRAY_STATS_HISTORY_LENGTH];
-    CU_ASSERT_EQUAL(prayStatsGetFrameHistory(frameHistory), frames);
-    CU_ASSERT_EQUAL_FATAL(prayStatsGetProcessingHistory(processingHistory), frames);
-    for (int i = 0; i < frames; i++)
+    PrayStatsSlice slices[50];
+    prayStatsGetHistory(slices, 50);
+    CU_ASSERT(slices[49].processingMs >= 55);
+    CU_ASSERT(slices[49].processingMs <= slices[49].frameMs - 60);
+}
+
+static void runFrameOf(int milliseconds)
+{
+    prayStatsFrameBegin();
+    sleepMs(milliseconds);
+    prayStatsFrameEnd();
+}
+
+static int countSlicesOver(const PrayStatsSlice slices[], int count, float milliseconds)
+{
+    int over = 0;
+    for (int i = 0; i < count; i++)
     {
-        CU_ASSERT(processingHistory[i] >= 55);
-        CU_ASSERT(processingHistory[i] <= frameHistory[i] - 60);
+        over += slices[i].frameMs >= milliseconds;
     }
+    return over;
 }
 
 static void historyTest()
 {
+    constexpr int COUNT = 100; // Of 10 ms each
+    PrayStatsSlice slices[COUNT];
     restart();
-    for (int i = 0; i < PRAY_STATS_HISTORY_LENGTH + 10; i++)
+    prayStatsSetWindow(1);
+    prayStatsGetHistory(slices, COUNT);
+    CU_ASSERT_EQUAL(countSlicesOver(slices, COUNT, 0.001f), 0);
+
+    runFrameOf(100);
+    for (int i = 0; i < 100; i++)
     {
-        prayStatsFrameBegin();
-        if (i == PRAY_STATS_HISTORY_LENGTH + 9)
-        {
-            sleepMs(20);
-        }
-        prayStatsFrameEnd();
+        runFrameOf(1);
     }
-    float history[PRAY_STATS_HISTORY_LENGTH];
-    CU_ASSERT_EQUAL(prayStatsGetFrameHistory(history), PRAY_STATS_HISTORY_LENGTH);
-    CU_ASSERT(history[PRAY_STATS_HISTORY_LENGTH - 1] >= 20);
+    prayStatsGetHistory(slices, COUNT);
+    // The slow frame is as wide as it took, and the fast ones after it don't push it out
+    CU_ASSERT(countSlicesOver(slices, COUNT, 100) >= 9);
+    CU_ASSERT(countSlicesOver(slices, COUNT, 100) <= 13);
+    CU_ASSERT(slices[COUNT - 1].frameMs >= 1);
+    int filled = countSlicesOver(slices, COUNT, 0.001f);
+    CU_ASSERT(filled >= 19);
+    for (int i = COUNT - filled; i < COUNT; i++)
+    {
+        CU_ASSERT(slices[i].frameMs > 0);
+    }
+    prayStatsSetWindow(PRAY_STATS_DEFAULT_WINDOW);
+}
+
+static void spikeFrame(int frame)
+{
+    prayStatsBegin("Spike");
+    sleepMs(frame == 0 ? 30 : 1);
+    prayStatsEnd();
+    prayStatsSet("Height", frame == 0 ? 100 : 1);
+}
+
+static void steadyFrame(int)
+{
+    spikeFrame(1);
+}
+
+static void windowTest()
+{
+    restart();
+    runFrames(spikeFrame);
+    runFrames(steadyFrame);
+    CU_ASSERT_EQUAL_FATAL(prayStatsGetSections(sections), 1);
+    CU_ASSERT_EQUAL_FATAL(prayStatsGetValues(values), 1);
+    CU_ASSERT(sections[0].slowestMs >= 30);
+    CU_ASSERT(sections[0].averageMs < 15);
+    CU_ASSERT_DOUBLE_EQUAL(values[0].highest, 100, 0.001);
+    CU_ASSERT_DOUBLE_EQUAL(values[0].average, 1, 0.001);
+
+    prayStatsSetWindow(0);
+    CU_ASSERT_DOUBLE_EQUAL(prayStatsGetWindow(), 0.5, 0.001);
+    runFrames(steadyFrame);
+    prayStatsGetSections(sections);
+    prayStatsGetValues(values);
+    CU_ASSERT(sections[0].slowestMs < 30);
+    CU_ASSERT_DOUBLE_EQUAL(values[0].highest, 1, 0.001);
+
+    prayStatsSetWindow(1000);
+    CU_ASSERT_EQUAL(prayStatsGetWindow(), PRAY_STATS_MAX_WINDOW);
+    prayStatsSetWindow(PRAY_STATS_DEFAULT_WINDOW);
 }
 
 static void valuesFrame(int frame)
@@ -302,6 +360,7 @@ void registerPrayStatsTests()
     CU_add_test(suite, "Frame", frameTest);
     CU_add_test(suite, "Processing time", processingTest);
     CU_add_test(suite, "History", historyTest);
+    CU_add_test(suite, "Window", windowTest);
     CU_add_test(suite, "Values", valuesTest);
     CU_add_test(suite, "Disabled", disabledTest);
     CU_add_test(suite, "Unbalanced sections", unbalancedTest);

@@ -5,6 +5,7 @@
 #include "pray_engine_tests.h"
 #include "pray_entity.h"
 #include "pray_entity_registry.h"
+#include "pray_scene.h"
 #include "pray_system.h"
 #include "test_components.h"
 #include "tmem.h"
@@ -481,6 +482,7 @@ void defaultSystemsTest()
     praySystemsRunInit(&context);
     praySystemsRunStart(&context);
     praySystemsRunGameUpdate(&context);
+    praySystemsRunRenderPrepare(&context);
     praySystemsRunRenderUpdateWorldSpace(&context);
     praySystemsRunRenderUpdateScreenSpace(&context);
     praySystemsRunStop(&context);
@@ -488,6 +490,36 @@ void defaultSystemsTest()
 
     praySystemsContextDestroy(&context);
     prayEntityRegistryDestroy();
+}
+
+static void countRender()
+{
+    systemUpdateCount++;
+}
+
+void renderPassesTest()
+{
+    systemUpdateCount = 0;
+    SystemsContext context;
+    praySystemsContextInit(&context);
+
+    praySystemsRegister(&context, (System){.name = "Prepares", .renderPrepare = countRender});
+    praySystemsRunRenderUpdateWorldSpace(&context);
+    praySystemsRunRenderUpdateScreenSpace(&context);
+    CU_ASSERT_EQUAL(systemUpdateCount, 0);
+    praySystemsRunRenderPrepare(&context);
+    CU_ASSERT_EQUAL(systemUpdateCount, 1);
+
+    praySystemsContextDestroy(&context);
+}
+
+void sceneModeTest()
+{
+    Scene *scene = praySceneNew("Scene", (SceneCallbacks){});
+    CU_ASSERT_EQUAL(scene->mode, SCENE_2D);
+    praySceneSetMode(scene, SCENE_3D);
+    CU_ASSERT_EQUAL(scene->mode, SCENE_3D);
+    praySceneFree(scene);
 }
 
 void registerEntityTests()
@@ -503,4 +535,6 @@ void registerEntityTests()
     CU_add_test(suite, "Change Entities During For Each", changeEntitiesDuringForEachTest);
     CU_add_test(suite, "Clear Systems", clearSystemsTest);
     CU_add_test(suite, "Default Systems", defaultSystemsTest);
+    CU_add_test(suite, "Render Passes", renderPassesTest);
+    CU_add_test(suite, "Scene Mode", sceneModeTest);
 }
