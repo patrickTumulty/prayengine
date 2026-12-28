@@ -12,6 +12,7 @@ rc_t prayEntityRegister(Entity *entity);
 rc_t prayEntityUnregister(Entity *entity);
 rc_t prayEntityDestroy(Entity *entity);
 void prayEntityFreeDestroyed();
+i32 prayEntityCount(); // Registered entities
 
 /*
  * Finds the first entity that has all of the given components, for example:

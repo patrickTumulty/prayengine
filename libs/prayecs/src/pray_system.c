@@ -1,5 +1,6 @@
 
 #include "pray_system.h"
+#include "praystats.h"
 #include "standard_array_list.h"
 #include "tmem.h"
 
@@ -90,12 +91,24 @@ void praySystemsRunStop(SystemsContext *context)
     }
 }
 
+// Systems that do nothing here are left out of the stats
+static void runMeasured(const System *system, Callback callback, void (*begin)(const char *name))
+{
+    if (callback == praySystemNoop)
+    {
+        return;
+    }
+    begin(system->name);
+    callback();
+    prayStatsEnd();
+}
+
 void praySystemsRunGameUpdate(SystemsContext *context)
 {
     for (int i = 0; i < array_list_get_length(context->systems); i++)
     {
         System *system = array_list_get_element(context->systems, i);
-        system->gameUpdate();
+        runMeasured(system, system->gameUpdate, prayStatsBegin);
     }
 }
 
@@ -104,7 +117,7 @@ void praySystemsRunRenderUpdateWorldSpace(SystemsContext *context)
     for (int i = 0; i < array_list_get_length(context->systems); i++)
     {
         System *system = array_list_get_element(context->systems, i);
-        system->renderUpdateWorldSpace();
+        runMeasured(system, system->renderUpdateWorldSpace, prayStatsBeginGpu);
     }
 }
 
@@ -113,6 +126,6 @@ void praySystemsRunRenderUpdateScreenSpace(SystemsContext *context)
     for (int i = 0; i < array_list_get_length(context->systems); i++)
     {
         System *system = array_list_get_element(context->systems, i);
-        system->renderUpdateScreenSpace();
+        runMeasured(system, system->renderUpdateScreenSpace, prayStatsBeginGpu);
     }
 }
