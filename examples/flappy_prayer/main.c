@@ -19,6 +19,7 @@
 #include "pray_engine.h"
 #include "pray_entity.h"
 #include "pray_entity_registry.h"
+#include "pray_stats_overlay.h"
 #include "pray_utils.h"
 #include "raylib.h"
 #include "tmem.h"
@@ -560,6 +561,7 @@ static void initScene(SystemsContext *systems, void *params)
                             .name = "HUD",
                             .renderUpdateWorldSpace = hudSystemRender,
                         });
+    prayRegisterStatsOverlay(systems, (StatsOverlayOptions){.toggleKey = KEY_F3});
 }
 
 int main()

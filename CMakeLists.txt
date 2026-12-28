@@ -41,6 +41,7 @@ endif()
 
 add_subdirectory(libs/common)
 add_subdirectory(libs/prayevents)
+add_subdirectory(libs/praystats)
 add_subdirectory(libs/prayecs)
 add_subdirectory(libs/praygcdb)
 add_subdirectory(libs/praycore)
@@ -53,6 +54,7 @@ add_custom_target(${PROJECT_NAME}
     DEPENDS
         raylib
         common
+        praystats
         prayecs
         praycore
         praygcdb

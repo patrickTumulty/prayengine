@@ -14,7 +14,7 @@ file(GLOB SOURCES
 
 add_library(${PROJECT_NAME} ${SOURCES})
 
-target_link_libraries(${PROJECT_NAME} PUBLIC common)
+target_link_libraries(${PROJECT_NAME} PUBLIC common praystats)
 
 target_include_directories(${PROJECT_NAME} PUBLIC include)
 

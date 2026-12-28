@@ -1,0 +1,311 @@
+#include "praystats.h"
+#include <CUnit/Basic.h>
+#include <CUnit/CUnit.h>
+#include <stdio.h>
+#include <threads.h>
+
+typedef void (*FrameBody)(int frame);
+
+static PrayStatsSection sections[PRAY_STATS_MAX_SECTIONS];
+static PrayStatsValue values[PRAY_STATS_MAX_VALUES];
+
+static void sleepMs(int milliseconds)
+{
+    thrd_sleep(&(struct timespec){.tv_nsec = milliseconds * 1'000'000L}, nullptr);
+}
+
+static void restart()
+{
+    prayStatsSetEnabled(false);
+    prayStatsFrameBegin();
+    prayStatsFrameEnd();
+    prayStatsSetEnabled(true);
+}
+
+// Runs frames until there is a summary of them. Returns how many it took.
+static int runFrames(FrameBody body)
+{
+    int frame = 0;
+    float previousMs = prayStatsGetFrame().averageMs;
+    while (prayStatsGetFrame().averageMs == previousMs && frame < 1000)
+    {
+        prayStatsFrameBegin();
+        body(frame++);
+        sleepMs(50);
+        prayStatsFrameEnd();
+    }
+    return frame;
+}
+
+static void emptyFrame(int)
+{
+}
+
+static void nestedFrame(int)
+{
+    prayStatsBegin("Update");
+    prayStatsBegin("First");
+    prayStatsEnd();
+    prayStatsEnd();
+    prayStatsBegin("Draw");
+    prayStatsBegin("First");
+    sleepMs(5);
+    prayStatsEnd();
+    prayStatsEnd();
+    prayStatsBegin("Update");
+    prayStatsBegin("Second");
+    prayStatsEnd();
+    prayStatsEnd();
+}
+
+static void checkSection(int index, const char *name, int depth, float calls)
+{
+    CU_ASSERT_STRING_EQUAL(sections[index].name, name);
+    CU_ASSERT_EQUAL(sections[index].depth, depth);
+    CU_ASSERT_DOUBLE_EQUAL(sections[index].callsPerFrame, calls, 0.001);
+}
+
+static void sectionsTest()
+{
+    restart();
+    runFrames(nestedFrame);
+    CU_ASSERT_EQUAL_FATAL(prayStatsGetSections(sections), 5);
+    checkSection(0, "Update", 0, 2);
+    checkSection(1, "First", 1, 1);
+    checkSection(2, "Second", 1, 1);
+    checkSection(3, "Draw", 0, 1);
+    checkSection(4, "First", 1, 1);
+    CU_ASSERT(sections[4].averageMs >= 5);
+    CU_ASSERT(sections[3].averageMs >= sections[4].averageMs);
+    CU_ASSERT(sections[4].slowestMs >= sections[4].averageMs);
+    CU_ASSERT(sections[1].averageMs < 5);
+    CU_ASSERT_FALSE(sections[0].hasGpuTime);
+}
+
+static void unusedSectionsTest()
+{
+    restart();
+    runFrames(nestedFrame);
+    runFrames(emptyFrame);
+    CU_ASSERT_EQUAL(prayStatsGetSections(sections), 0);
+}
+
+static void frameTest()
+{
+    restart();
+    int frames = runFrames(emptyFrame);
+    PrayStatsFrame frame = prayStatsGetFrame();
+    CU_ASSERT(frame.averageMs >= 50);
+    CU_ASSERT(frame.slowestMs >= frame.averageMs);
+    CU_ASSERT(frame.percentile99Ms <= frame.slowestMs);
+    CU_ASSERT_DOUBLE_EQUAL(frame.fps, 1000 / frame.averageMs, 0.01);
+
+    float history[PRAY_STATS_HISTORY_LENGTH];
+    CU_ASSERT_EQUAL(prayStatsGetFrameHistory(history), frames);
+}
+
+static void processingFrame(int)
+{
+    prayStatsBegin("Update");
+    sleepMs(5);
+    prayStatsEnd();
+    prayStatsBegin(PRAY_STATS_PRESENT);
+    sleepMs(60);
+    prayStatsEnd();
+}
+
+static void processingTest()
+{
+    restart();
+    int frames = runFrames(processingFrame);
+    PrayStatsFrame frame = prayStatsGetFrame();
+    CU_ASSERT(frame.averageMs >= 115);
+    CU_ASSERT(frame.processingMs >= 55);
+    CU_ASSERT(frame.processingMs <= frame.averageMs - 60);
+    CU_ASSERT(frame.slowestProcessingMs >= frame.processingMs);
+
+    float frameHistory[PRAY_STATS_HISTORY_LENGTH];
+    float processingHistory[PRAY_STATS_HISTORY_LENGTH];
+    CU_ASSERT_EQUAL(prayStatsGetFrameHistory(frameHistory), frames);
+    CU_ASSERT_EQUAL_FATAL(prayStatsGetProcessingHistory(processingHistory), frames);
+    for (int i = 0; i < frames; i++)
+    {
+        CU_ASSERT(processingHistory[i] >= 55);
+        CU_ASSERT(processingHistory[i] <= frameHistory[i] - 60);
+    }
+}
+
+static void historyTest()
+{
+    restart();
+    for (int i = 0; i < PRAY_STATS_HISTORY_LENGTH + 10; i++)
+    {
+        prayStatsFrameBegin();
+        if (i == PRAY_STATS_HISTORY_LENGTH + 9)
+        {
+            sleepMs(20);
+        }
+        prayStatsFrameEnd();
+    }
+    float history[PRAY_STATS_HISTORY_LENGTH];
+    CU_ASSERT_EQUAL(prayStatsGetFrameHistory(history), PRAY_STATS_HISTORY_LENGTH);
+    CU_ASSERT(history[PRAY_STATS_HISTORY_LENGTH - 1] >= 20);
+}
+
+static void valuesFrame(int frame)
+{
+    prayStatsAdd("Counter", 2);
+    prayStatsAdd("Counter", 3);
+    prayStatsSet("Below zero", -1);
+    prayStatsSet("Below zero", -4);
+    if (frame == 0)
+    {
+        prayStatsAdd("Rare counter", 1);
+        prayStatsSet("Rare value", 7);
+    }
+}
+
+static void valuesTest()
+{
+    restart();
+    int frames = runFrames(valuesFrame);
+    CU_ASSERT_EQUAL_FATAL(prayStatsGetValues(values), 4);
+    CU_ASSERT_STRING_EQUAL(values[0].name, "Counter");
+    CU_ASSERT_DOUBLE_EQUAL(values[0].average, 5, 0.001);
+    CU_ASSERT_DOUBLE_EQUAL(values[1].average, -4, 0.001);
+    CU_ASSERT_DOUBLE_EQUAL(values[1].highest, -4, 0.001);
+    CU_ASSERT_DOUBLE_EQUAL(values[2].average, 1.0 / frames, 0.001);
+    CU_ASSERT_DOUBLE_EQUAL(values[2].highest, 1, 0.001);
+    CU_ASSERT_DOUBLE_EQUAL(values[3].average, 7, 0.001);
+}
+
+static void disabledTest()
+{
+    restart();
+    prayStatsSetEnabled(false);
+    prayStatsFrameBegin();
+    CU_ASSERT_FALSE(prayStatsIsCollecting());
+    nestedFrame(0);
+    // Only from the next frame on, so that sections can't begin without an end
+    prayStatsSetEnabled(true);
+    CU_ASSERT(prayStatsIsEnabled());
+    CU_ASSERT_FALSE(prayStatsIsCollecting());
+    prayStatsEnd();
+    prayStatsFrameEnd();
+    prayStatsFrameBegin();
+    CU_ASSERT(prayStatsIsCollecting());
+    prayStatsFrameEnd();
+}
+
+static void unbalancedFrame(int)
+{
+    prayStatsEnd();
+    prayStatsBegin("Left open");
+    prayStatsBegin("Also left open");
+}
+
+static void unbalancedTest()
+{
+    restart();
+    runFrames(unbalancedFrame);
+    CU_ASSERT_EQUAL_FATAL(prayStatsGetSections(sections), 2);
+    checkSection(0, "Left open", 0, 1);
+    checkSection(1, "Also left open", 1, 1);
+}
+
+static void overflowingFrame(int)
+{
+    char name[100];
+    for (int i = 0; i < PRAY_STATS_MAX_SECTIONS * 2; i++)
+    {
+        snprintf(name, sizeof(name), "%d", i);
+        prayStatsBegin(name);
+        prayStatsBegin("Inside");
+        prayStatsEnd();
+        prayStatsEnd();
+        prayStatsAdd(name, 1);
+    }
+    for (int i = 0; i < 100; i++)
+    {
+        prayStatsBegin("0");
+    }
+    for (int i = 0; i < 100; i++)
+    {
+        prayStatsEnd();
+    }
+}
+
+static void overflowTest()
+{
+    restart();
+    runFrames(overflowingFrame);
+    CU_ASSERT_EQUAL(prayStatsGetSections(sections), PRAY_STATS_MAX_SECTIONS);
+    CU_ASSERT_EQUAL(prayStatsGetValues(values), PRAY_STATS_MAX_VALUES);
+}
+
+static void longNamesFrame(int)
+{
+    prayStatsBegin("This name is a lot longer than what there is room for in a section");
+    prayStatsEnd();
+}
+
+static void longNamesTest()
+{
+    restart();
+    runFrames(longNamesFrame);
+    CU_ASSERT_EQUAL(prayStatsGetSections(sections), 1);
+}
+
+static int beginFakeTiming(int sectionId)
+{
+    return sectionId + 10;
+}
+
+static void endFakeTiming(int timing)
+{
+    prayStatsAddGpuTime(timing - 10, 1.5);
+}
+
+static void gpuFrame(int)
+{
+    prayStatsBegin("Update");
+    prayStatsEnd();
+    prayStatsBeginGpu("Draw");
+    prayStatsEnd();
+    prayStatsBeginGpu("Draw");
+    prayStatsEnd();
+    prayStatsAddGpuTime(PRAY_STATS_NONE, 100);
+}
+
+static void gpuTest()
+{
+    restart();
+    prayStatsSetGpuTimer((PrayStatsGpuTimer){beginFakeTiming, endFakeTiming});
+    runFrames(gpuFrame);
+    CU_ASSERT_EQUAL_FATAL(prayStatsGetSections(sections), 2);
+    CU_ASSERT_FALSE(sections[0].hasGpuTime);
+    CU_ASSERT(sections[1].hasGpuTime);
+    CU_ASSERT_DOUBLE_EQUAL(sections[1].gpuMs, 3, 0.001);
+
+    prayStatsSetGpuTimer((PrayStatsGpuTimer){});
+    restart();
+    runFrames(gpuFrame);
+    CU_ASSERT_EQUAL_FATAL(prayStatsGetSections(sections), 2);
+    CU_ASSERT_FALSE(sections[1].hasGpuTime);
+}
+
+void registerPrayStatsTests()
+{
+    CU_pSuite suite = CU_add_suite("Pray Stats Tests", nullptr, nullptr);
+    CU_add_test(suite, "Sections", sectionsTest);
+    CU_add_test(suite, "Unused sections", unusedSectionsTest);
+    CU_add_test(suite, "Frame", frameTest);
+    CU_add_test(suite, "Processing time", processingTest);
+    CU_add_test(suite, "History", historyTest);
+    CU_add_test(suite, "Values", valuesTest);
+    CU_add_test(suite, "Disabled", disabledTest);
+    CU_add_test(suite, "Unbalanced sections", unbalancedTest);
+    CU_add_test(suite, "Overflow", overflowTest);
+    CU_add_test(suite, "Long names", longNamesTest);
+    CU_add_test(suite, "GPU time", gpuTest);
+}

@@ -69,7 +69,7 @@ void *tMemCalloc(uint64_t num, uint64_t size)
     mem += sizeof(TMemMeta);
     meta->size = size * num;
     meta->ptr = (uint64_t)mem;
-    updateGlobalAllocationStats(size);
+    updateGlobalAllocationStats(size * num);
     return mem;
 }
 

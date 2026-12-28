@@ -123,6 +123,11 @@ void prayEntityFreeDestroyed()
     array_list_clear(destroyedEntities);
 }
 
+i32 prayEntityCount()
+{
+    return array_list_get_length(entityList) - array_list_get_length(freeSlots);
+}
+
 Entity *prayEntityLookupTypes(const type_t *const *types, u32 typesCount)
 {
     for (i32 i = 0; i < array_list_get_length(entityList); i++)

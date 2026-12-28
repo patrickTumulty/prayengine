@@ -1,0 +1,41 @@
+
+#ifndef PRAY_STATS_OVERLAY_H
+#define PRAY_STATS_OVERLAY_H
+
+#include "pray_system.h"
+#include "raylib.h"
+
+typedef enum
+{
+    STATS_CORNER_TOP_LEFT,
+    STATS_CORNER_TOP_RIGHT,
+    STATS_CORNER_BOTTOM_LEFT,
+    STATS_CORNER_BOTTOM_RIGHT,
+} StatsCorner;
+
+// Everything can be left at 0
+typedef struct
+{
+    KeyboardKey toggleKey; // KEY_NULL for none. prayStatsSetEnabled does the same
+    bool startsVisible;
+    bool hidesHint; // Leaves out "Press F3 to show stats", which names the toggle key
+    StatsCorner corner;
+    int textSize;  // 0 picks one that fits the window. Multiples of 10 are the sharpest
+    float opacity; // Of the background, up to 1. 0 picks one that the game shows through
+    int targetFps; // For the line and the colors in the graph. 0 is 60
+} StatsOverlayOptions;
+
+/*
+ * Adds a system that shows the results of praystats.h. Register it last, so
+ * that it is drawn on top:
+ *
+ * prayRegisterStatsOverlay(systems, (StatsOverlayOptions){.toggleKey = KEY_F3});
+ *
+ * Nothing is measured while it is hidden.
+ */
+void prayRegisterStatsOverlay(SystemsContext *context, StatsOverlayOptions options);
+
+// To let players choose the key. The hint shows the new one.
+void prayStatsOverlaySetToggleKey(KeyboardKey key);
+
+#endif // PRAY_STATS_OVERLAY_H

@@ -10,11 +10,15 @@ file(GLOB SOURCES
     src/pray_default_systems.c
     src/pray_utils.c
     src/pray_scene.c
+    src/pray_gpu_stats.c
+    src/pray_stats_overlay.c
 )
 
 add_library(${PROJECT_NAME} STATIC ${SOURCES})
 target_include_directories(${PROJECT_NAME} PUBLIC include)
-target_link_libraries(${PROJECT_NAME} PUBLIC raylib common prayecs)
+target_link_libraries(${PROJECT_NAME} PUBLIC raylib common prayecs praystats)
+# The OpenGL functions that raylib has loaded, to measure the GPU with
+target_include_directories(${PROJECT_NAME} SYSTEM PRIVATE ${EXTERN_DIR}/raylib/src/external)
 
 if(BUILD_TESTS)
     add_executable(${PROJECT_NAME}_test

@@ -54,6 +54,20 @@ void tMemTest(void)
     tMemDestroy();
 }
 
+void tMemCallocArray(void)
+{
+    tMemInit();
+
+    TestStruct *array = tMemCalloc(4, sizeof(TestStruct));
+    CU_ASSERT_PTR_NOT_NULL_FATAL(array);
+    CU_ASSERT_EQUAL(tMemGetStats().current, sizeof(TestStruct) * 4);
+
+    tMemFree(array);
+    CU_ASSERT_EQUAL(tMemGetStats().current, 0);
+
+    tMemDestroy();
+}
+
 void tMemRedefinition(void)
 {
     tMemInit();
@@ -99,5 +113,6 @@ void registerTMemTests(void)
 {
     CU_pSuite suite = CU_add_suite("TMem Tests", nullptr, nullptr);
     CU_add_test(suite, "TMem Test", tMemTest);
+    CU_add_test(suite, "TMem Calloc Array", tMemCallocArray);
     CU_add_test(suite, "TMem Redefinition", tMemRedefinition);
 }

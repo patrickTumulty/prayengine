@@ -5,8 +5,10 @@
 #include "pray_component.h"
 #include "pray_entity_registry.h"
 #include "pray_globals.h"
+#include "pray_gpu_stats.h"
 #include "pray_scene.h"
 #include "pray_system.h"
+#include "praystats.h"
 #include "raylib.h"
 #include "tmem.h"
 #include <inttypes.h>
@@ -32,6 +34,52 @@ void prayEngineLoadScene(Scene *scene, void *sceneParams)
     engineContext.sceneParams = sceneParams;
 }
 
+static void updateEngineStats()
+{
+    prayStatsSet("Entities", prayEntityCount());
+#ifdef TMEM_TRACK
+    static u64 previousAllocations = 0;
+    TMemStats memory = tMemGetStats();
+    prayStatsSet("Memory (KB)", (double)memory.current / 1024);
+    prayStatsSet("Allocations", (double)(memory.allocations - previousAllocations));
+    previousAllocations = memory.allocations;
+#endif
+}
+
+static void runFrame(Scene *scene)
+{
+    prayStatsFrameBegin();
+    prayGpuStatsFrameBegin();
+
+    prayStatsBegin("Update");
+    praySystemsRunGameUpdate(&scene->systemsContext);
+    prayStatsEnd();
+
+    BeginDrawing();
+
+    ClearBackground(DARKGRAY);
+
+    prayStatsBeginGpu("Draw world");
+    BeginMode2D(*prayGetCamera());
+    praySystemsRunRenderUpdateWorldSpace(&scene->systemsContext);
+    EndMode2D();
+    prayStatsEnd();
+
+    prayStatsBeginGpu("Draw screen");
+    praySystemsRunRenderUpdateScreenSpace(&scene->systemsContext);
+    prayStatsEnd();
+
+    prayStatsBegin(PRAY_STATS_PRESENT);
+    EndDrawing();
+    prayStatsEnd();
+
+    prayEntityFreeDestroyed();
+
+    updateEngineStats();
+    prayGpuStatsFrameEnd();
+    prayStatsFrameEnd();
+}
+
 static void prayEngineRunScene(Scene *scene)
 {
     if (scene == nullptr)
@@ -53,23 +101,7 @@ static void prayEngineRunScene(Scene *scene)
 
     while (engineContext.sceneLoopRunning && !WindowShouldClose())
     {
-        praySystemsRunGameUpdate(&scene->systemsContext);
-
-        BeginDrawing();
-
-        ClearBackground(DARKGRAY);
-
-        BeginMode2D(*prayGetCamera());
-
-        praySystemsRunRenderUpdateWorldSpace(&scene->systemsContext);
-
-        EndMode2D();
-
-        praySystemsRunRenderUpdateScreenSpace(&scene->systemsContext);
-
-        EndDrawing();
-
-        prayEntityFreeDestroyed();
+        runFrame(scene);
     }
 
     praySystemsRunStop(&scene->systemsContext);
@@ -106,6 +138,7 @@ void prayEngineRun()
         }
     }
 
+    prayGpuStatsDestroy();
     CloseWindow();
 
     lfLogInfo("** Pray Engine Stopped");
@@ -128,6 +161,7 @@ void prayEngineInitWithSize(char *windowTitle, int width, int height)
     prayEntityRegistryInit();
 
     InitWindow(width, height, windowTitle);
+    prayGpuStatsInit();
 
     u32 flags = FLAG_WINDOW_RESIZABLE;
     // flags |= FLAG_WINDOW_MAXIMIZED;
