@@ -104,6 +104,37 @@ static void frameTest()
     CU_ASSERT_EQUAL(prayStatsGetFrameHistory(history), frames);
 }
 
+static void processingFrame(int)
+{
+    prayStatsBegin("Update");
+    sleepMs(5);
+    prayStatsEnd();
+    prayStatsBegin(PRAY_STATS_PRESENT);
+    sleepMs(60);
+    prayStatsEnd();
+}
+
+static void processingTest()
+{
+    restart();
+    int frames = runFrames(processingFrame);
+    PrayStatsFrame frame = prayStatsGetFrame();
+    CU_ASSERT(frame.averageMs >= 115);
+    CU_ASSERT(frame.processingMs >= 55);
+    CU_ASSERT(frame.processingMs <= frame.averageMs - 60);
+    CU_ASSERT(frame.slowestProcessingMs >= frame.processingMs);
+
+    float frameHistory[PRAY_STATS_HISTORY_LENGTH];
+    float processingHistory[PRAY_STATS_HISTORY_LENGTH];
+    CU_ASSERT_EQUAL(prayStatsGetFrameHistory(frameHistory), frames);
+    CU_ASSERT_EQUAL_FATAL(prayStatsGetProcessingHistory(processingHistory), frames);
+    for (int i = 0; i < frames; i++)
+    {
+        CU_ASSERT(processingHistory[i] >= 55);
+        CU_ASSERT(processingHistory[i] <= frameHistory[i] - 60);
+    }
+}
+
 static void historyTest()
 {
     restart();
@@ -269,6 +300,7 @@ void registerPrayStatsTests()
     CU_add_test(suite, "Sections", sectionsTest);
     CU_add_test(suite, "Unused sections", unusedSectionsTest);
     CU_add_test(suite, "Frame", frameTest);
+    CU_add_test(suite, "Processing time", processingTest);
     CU_add_test(suite, "History", historyTest);
     CU_add_test(suite, "Values", valuesTest);
     CU_add_test(suite, "Disabled", disabledTest);

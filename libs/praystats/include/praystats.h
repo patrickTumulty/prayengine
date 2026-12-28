@@ -56,6 +56,9 @@ typedef struct
     float averageMs;
     float slowestMs;      // Of the history
     float percentile99Ms; // Of the history. 99 of 100 frames were at least this fast
+    // How long the CPU works on a frame. The times above also include PRAY_STATS_PRESENT.
+    float processingMs;
+    float slowestProcessingMs;
 } PrayStatsFrame;
 
 typedef struct
@@ -80,6 +83,8 @@ PrayStatsFrame prayStatsGetFrame();
 
 // Oldest first. Returns how many of the times were written.
 int prayStatsGetFrameHistory(float milliseconds[PRAY_STATS_HISTORY_LENGTH]);
+// The same frames, but only how long the CPU worked on them
+int prayStatsGetProcessingHistory(float milliseconds[PRAY_STATS_HISTORY_LENGTH]);
 
 // Sections come right after the one that they are inside of
 int prayStatsGetSections(PrayStatsSection sections[PRAY_STATS_MAX_SECTIONS]);

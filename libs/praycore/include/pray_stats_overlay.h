@@ -18,8 +18,10 @@ typedef struct
 {
     KeyboardKey toggleKey; // KEY_NULL for none. prayStatsSetEnabled does the same
     bool startsVisible;
+    bool hidesHint; // Leaves out "Press F3 to show stats", which names the toggle key
     StatsCorner corner;
-    int textSize;  // 0 picks one that fits the window
+    int textSize;  // 0 picks one that fits the window. Multiples of 10 are the sharpest
+    float opacity; // Of the background, up to 1. 0 picks one that the game shows through
     int targetFps; // For the line and the colors in the graph. 0 is 60
 } StatsOverlayOptions;
 
@@ -32,5 +34,8 @@ typedef struct
  * Nothing is measured while it is hidden.
  */
 void prayRegisterStatsOverlay(SystemsContext *context, StatsOverlayOptions options);
+
+// To let players choose the key. The hint shows the new one.
+void prayStatsOverlaySetToggleKey(KeyboardKey key);
 
 #endif // PRAY_STATS_OVERLAY_H

@@ -73,11 +73,16 @@ typedef struct
     int valueCount;
 
     float history[PRAY_STATS_HISTORY_LENGTH];
+    float processingHistory[PRAY_STATS_HISTORY_LENGTH];
     int historyCount;
     int historyNext;
 
-    double totalMs; // Since the last summary
+    // Since the last summary
+    double totalMs;
+    double totalProcessingMs;
+    double slowestProcessingMs;
     int frames;
+
     PrayStatsFrame summary;
 
     bool didWarn;
@@ -283,6 +288,18 @@ void prayStatsSet(const char *name, double value)
 
 // ---------------------------------------------------------------- Frames
 
+static double presentMsOfFrame()
+{
+    for (int i = stats.firstSection; i != PRAY_STATS_NONE; i = stats.sections[i].nextSibling)
+    {
+        if (isSameName(stats.sections[i].name, PRAY_STATS_PRESENT))
+        {
+            return stats.sections[i].frameMs;
+        }
+    }
+    return 0;
+}
+
 static void finishFrameOfSections()
 {
     for (int i = 0; i < stats.sectionCount; i++)
@@ -367,6 +384,8 @@ static void summarizeFrames()
         .averageMs = averageMs,
         .slowestMs = sorted[count - 1],
         .percentile99Ms = sorted[rank - 1],
+        .processingMs = (float)(stats.totalProcessingMs / stats.frames),
+        .slowestProcessingMs = (float)stats.slowestProcessingMs,
     };
 }
 
@@ -401,10 +420,14 @@ void prayStatsFrameEnd()
     }
 
     double frameMs = nowMs() - stats.frameStartMs;
+    double processingMs = frameMs - presentMsOfFrame();
     stats.history[stats.historyNext] = (float)frameMs;
+    stats.processingHistory[stats.historyNext] = (float)processingMs;
     stats.historyNext = (stats.historyNext + 1) % PRAY_STATS_HISTORY_LENGTH;
     stats.historyCount = MIN(stats.historyCount + 1, PRAY_STATS_HISTORY_LENGTH);
     stats.totalMs += frameMs;
+    stats.totalProcessingMs += processingMs;
+    stats.slowestProcessingMs = MAX(stats.slowestProcessingMs, processingMs);
     stats.frames++;
     finishFrameOfSections();
     finishFrameOfValues();
@@ -415,6 +438,8 @@ void prayStatsFrameEnd()
         summarizeSections();
         summarizeValues();
         stats.totalMs = 0;
+        stats.totalProcessingMs = 0;
+        stats.slowestProcessingMs = 0;
         stats.frames = 0;
     }
 }
@@ -426,14 +451,24 @@ PrayStatsFrame prayStatsGetFrame()
     return stats.summary;
 }
 
-int prayStatsGetFrameHistory(float milliseconds[PRAY_STATS_HISTORY_LENGTH])
+static int copyHistory(const float history[PRAY_STATS_HISTORY_LENGTH], float milliseconds[PRAY_STATS_HISTORY_LENGTH])
 {
     int oldest = stats.historyNext - stats.historyCount + PRAY_STATS_HISTORY_LENGTH;
     for (int i = 0; i < stats.historyCount; i++)
     {
-        milliseconds[i] = stats.history[(oldest + i) % PRAY_STATS_HISTORY_LENGTH];
+        milliseconds[i] = history[(oldest + i) % PRAY_STATS_HISTORY_LENGTH];
     }
     return stats.historyCount;
+}
+
+int prayStatsGetFrameHistory(float milliseconds[PRAY_STATS_HISTORY_LENGTH])
+{
+    return copyHistory(stats.history, milliseconds);
+}
+
+int prayStatsGetProcessingHistory(float milliseconds[PRAY_STATS_HISTORY_LENGTH])
+{
+    return copyHistory(stats.processingHistory, milliseconds);
 }
 
 static int nextSection(int index)
