@@ -444,6 +444,60 @@ void changeEntitiesDuringForEachTest()
     cleanupAndCheckForLeaks();
 }
 
+void entityHandleTest()
+{
+    prayEntityRegistryInit();
+    registerTestComponents();
+
+    CU_ASSERT_PTR_NULL(prayEntityFromHandle((EntityHandle){}));
+    CU_ASSERT_PTR_NULL(prayEntityFromHandle(prayEntityGetHandle(nullptr)));
+    Entity *unregistered = prayEntityNew(type(HealthComponent));
+    CU_ASSERT_PTR_NULL(prayEntityFromHandle(prayEntityGetHandle(unregistered)));
+    prayEntityFree(unregistered);
+
+    Entity *first = addHealthEntity(1);
+    Entity *second = addHealthEntity(2);
+    EntityHandle firstHandle = prayEntityGetHandle(first);
+    EntityHandle secondHandle = prayEntityGetHandle(second);
+    CU_ASSERT_PTR_EQUAL(prayEntityFromHandle(firstHandle), first);
+    CU_ASSERT_PTR_EQUAL(prayEntityFromHandle(secondHandle), second);
+
+    prayEntityDestroy(first);
+    CU_ASSERT_PTR_NULL(prayEntityFromHandle(firstHandle));
+    prayEntityFreeDestroyed();
+
+    Entity *replacement = addHealthEntity(3);
+    CU_ASSERT_EQUAL(replacement->registryIndex, firstHandle.registryIndex);
+    CU_ASSERT_PTR_NULL(prayEntityFromHandle(firstHandle));
+    CU_ASSERT_PTR_EQUAL(prayEntityFromHandle(prayEntityGetHandle(replacement)), replacement);
+    CU_ASSERT_PTR_EQUAL(prayEntityFromHandle(secondHandle), second);
+
+    cleanupAndCheckForLeaks();
+    CU_ASSERT_PTR_NULL(prayEntityFromHandle(secondHandle));
+}
+
+void destroyAllEntitiesTest()
+{
+    prayEntityRegistryInit();
+    registerTestComponents();
+
+    prayEntityDestroyAll();
+    prayEntityDestroy(addHealthEntity(1));
+    EntityHandle handle = prayEntityGetHandle(addHealthEntity(2));
+    CU_ASSERT_EQUAL(prayEntityRegister(prayEntityNew(type(WorldComponent))), RC_OK);
+    CU_ASSERT_EQUAL(prayEntityCount(), 2);
+
+    prayEntityDestroyAll();
+    CU_ASSERT_EQUAL(prayEntityCount(), 0);
+    CU_ASSERT_PTR_NULL(prayEntityFromHandle(handle));
+    prayEntityFreeDestroyed();
+
+    addHealthEntity(3);
+    CU_ASSERT_EQUAL(countEntities(type(HealthComponent)), 1);
+
+    cleanupAndCheckForLeaks();
+}
+
 static int systemUpdateCount = 0;
 
 static void countSystemUpdate()
@@ -482,6 +536,8 @@ void defaultSystemsTest()
     praySystemsRunInit(&context);
     praySystemsRunStart(&context);
     praySystemsRunGameUpdate(&context);
+    praySystemsRunFixedUpdate(&context);
+    praySystemsRunLateUpdate(&context);
     praySystemsRunRenderPrepare(&context);
     praySystemsRunRenderUpdateWorldSpace(&context);
     praySystemsRunRenderUpdateScreenSpace(&context);
@@ -513,6 +569,25 @@ void renderPassesTest()
     praySystemsContextDestroy(&context);
 }
 
+void updatePassesTest()
+{
+    systemUpdateCount = 0;
+    SystemsContext context;
+    praySystemsContextInit(&context);
+
+    praySystemsRegister(&context, (System){.name = "Steps", .fixedUpdate = countSystemUpdate});
+    praySystemsRegister(&context, (System){.name = "Follows", .lateUpdate = countSystemUpdate});
+    praySystemsRunGameUpdate(&context);
+    CU_ASSERT_EQUAL(systemUpdateCount, 0);
+    praySystemsRunFixedUpdate(&context);
+    praySystemsRunFixedUpdate(&context);
+    CU_ASSERT_EQUAL(systemUpdateCount, 2);
+    praySystemsRunLateUpdate(&context);
+    CU_ASSERT_EQUAL(systemUpdateCount, 3);
+
+    praySystemsContextDestroy(&context);
+}
+
 void sceneModeTest()
 {
     Scene *scene = praySceneNew("Scene", (SceneCallbacks){});
@@ -533,8 +608,11 @@ void registerEntityTests()
     CU_add_test(suite, "Destroy Entity", destroyEntityTest);
     CU_add_test(suite, "Nested For Each", nestedForEachTest);
     CU_add_test(suite, "Change Entities During For Each", changeEntitiesDuringForEachTest);
+    CU_add_test(suite, "Entity Handles", entityHandleTest);
+    CU_add_test(suite, "Destroy All Entities", destroyAllEntitiesTest);
     CU_add_test(suite, "Clear Systems", clearSystemsTest);
     CU_add_test(suite, "Default Systems", defaultSystemsTest);
+    CU_add_test(suite, "Update Passes", updatePassesTest);
     CU_add_test(suite, "Render Passes", renderPassesTest);
     CU_add_test(suite, "Scene Mode", sceneModeTest);
 }

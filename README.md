@@ -23,6 +23,8 @@ ctest --test-dir build
 
 The tests need [CUnit](https://cunit.sourceforge.net/). Turn them off with `-DBUILD_TESTS=OFF`.
 
+On Windows, build with GCC from [MSYS2](https://www.msys2.org/) (the UCRT64 environment). MSVC isn't supported, because the engine uses C23.
+
 If you cloned before the submodules moved to `extern/`, run `git submodule update --init` after pulling.
 
 ## Components and Types
@@ -41,7 +43,15 @@ prayForEach(other, type(Transform2D), type(Sprite2D))
 prayEntityDestroy(entity);
 ```
 
-Loops can be nested, and it is safe to create and destroy entities inside them. A destroyed entity is no longer found by lookups, but pointers to it stay valid until the end of the frame.
+Loops can be nested, and it is safe to create and destroy entities inside them. A destroyed entity is no longer found by lookups, but pointers to it stay valid until the end of the frame. The end of a scene destroys all of its entities.
+
+To remember an entity for longer than a frame, keep a handle instead of a pointer. It notices when the entity is gone:
+
+```c
+missile->target = prayEntityGetHandle(entity);
+
+Entity *target = prayEntityFromHandle(missile->target); // nullptr if it was destroyed
+```
 
 To make your own component, use `DECLARE_TYPE(T)` in a header and `DEFINE_TYPE(T)` in a source file, then register it at startup with an optional init and deinit function:
 
@@ -51,9 +61,27 @@ registerComponent(Player, nullptr, nullptr);
 
 To identify a component in a save file, write `typeid(T)`. It is a hash of the type's name, so it is the same on every run. When loading, `prayComponentFindByTypeId` turns it back into a type handle. Types also have a runtime ID, which the engine uses for fast lookups. It can change between runs, so never save it.
 
+## Updates and Time
+
+Every frame, the engine calls these for all systems, in this order, and then draws:
+
+| Callback | Used for |
+| --- | --- |
+| `gameUpdate` | Input, and anything that doesn't need fixed steps |
+| `fixedUpdate` | Physics and game rules. Each call covers the same amount of time, `prayTimeFixedDelta()`, so it runs any number of times per frame |
+| `lateUpdate` | What follows something that moved, like a camera |
+
+There are 60 steps per second, unless the scene sets another rate:
+
+```c
+praySceneSetFixedRate(scene, 120);
+```
+
+Steps rarely end exactly when a frame is drawn. For smooth movement, draw things between their last two positions, at `prayTimeStepProgress()`. `prayTimeSetScale` slows the game down, and 0 pauses it. `prayTimeDelta()` is how long the frame is at that speed.
+
 ## Drawing in 2D and 3D
 
-Every frame, the engine calls these for all systems, in this order:
+To draw a frame, the engine calls these for all systems, in this order:
 
 | Callback | Used for |
 | --- | --- |
@@ -61,7 +89,7 @@ Every frame, the engine calls these for all systems, in this order:
 | `renderUpdateWorldSpace` | The game world, seen through the camera |
 | `renderUpdateScreenSpace` | The UI, in pixels of the window and on top of the world |
 
-Scenes are 2D, and use `prayGetCamera()`. To make one 3D, set its mode, and move `prayGetCamera3D()` in a `gameUpdate`:
+Scenes are 2D, and use `prayGetCamera()`. To make one 3D, set its mode, and move `prayGetCamera3D()` in an update:
 
 ```c
 Scene *scene = praySceneNew("Level", (SceneCallbacks){.init = initLevel});

@@ -18,14 +18,7 @@ void prayEntityRegistryInit()
 
 void prayEntityRegistryDestroy()
 {
-    for (i32 i = 0; i < array_list_get_length(entityList); i++)
-    {
-        Entity *entity = array_list_get_ptr(entityList, i);
-        if (entity != nullptr)
-        {
-            prayEntityDestroy(entity);
-        }
-    }
+    prayEntityDestroyAll();
     prayEntityFreeDestroyed();
     array_list_free(entityList);
     array_list_free(freeSlots);
@@ -60,7 +53,7 @@ rc_t prayEntityRegister(Entity *entity)
     }
 
     entity->registryIndex = index;
-    entity->registrationNumber = registrationCount++;
+    entity->registrationNumber = ++registrationCount;
     return RC_OK;
 }
 
@@ -107,6 +100,38 @@ rc_t prayEntityDestroy(Entity *entity)
     RETURN_IF_ERROR(rc);
     entity->isDestroyed = true;
     return RC_OK;
+}
+
+void prayEntityDestroyAll()
+{
+    for (i32 i = 0; i < array_list_get_length(entityList); i++)
+    {
+        Entity *entity = array_list_get_ptr(entityList, i);
+        if (entity != nullptr)
+        {
+            prayEntityDestroy(entity);
+        }
+    }
+}
+
+EntityHandle prayEntityGetHandle(const Entity *entity)
+{
+    if (entity == nullptr || entity->registryIndex == ENTITY_NOT_REGISTERED)
+    {
+        return (EntityHandle){};
+    }
+    return (EntityHandle){entity->registryIndex, entity->registrationNumber};
+}
+
+Entity *prayEntityFromHandle(EntityHandle handle)
+{
+    if (handle.registrationNumber == 0 || handle.registryIndex >= array_list_get_length(entityList))
+    {
+        return nullptr;
+    }
+    // Another entity may be in the slot by now
+    Entity *entity = array_list_get_ptr(entityList, handle.registryIndex);
+    return entity != nullptr && entity->registrationNumber == handle.registrationNumber ? entity : nullptr;
 }
 
 /**
@@ -161,7 +186,7 @@ Entity *prayEntityIteratorNext(EntityIterator *iterator, const type_t *const *ty
     {
         Entity *entity = array_list_get_ptr(entityList, iterator->nextIndex++);
         if (prayEntityHasTypes(entity, types, typesCount) &&
-            entity->registrationNumber < iterator->registrationsAtStart)
+            entity->registrationNumber <= iterator->registrationsAtStart)
         {
             return entity;
         }

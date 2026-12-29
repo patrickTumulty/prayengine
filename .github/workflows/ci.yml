@@ -13,8 +13,8 @@ env:
   TARGETS: common_test prayevents_test praystats_test praycore_test praygcdb flappy_prayer
 
 jobs:
-  test:
-    name: ${{ matrix.name }}
+  linux:
+    name: Linux - ${{ matrix.name }}
     runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
@@ -60,3 +60,40 @@ jobs:
       - name: Show Valgrind reports
         if: failure()
         run: cat build/Testing/Temporary/MemoryChecker.*.log || true
+
+  # The engine needs C23, which MSVC doesn't support yet, so this builds with MinGW's GCC
+  windows:
+    name: Windows
+    runs-on: windows-2022
+    defaults:
+      run:
+        shell: msys2 {0}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          update: true
+          install: >-
+            mingw-w64-ucrt-x86_64-gcc
+            mingw-w64-ucrt-x86_64-cmake
+            mingw-w64-ucrt-x86_64-ninja
+            mingw-w64-ucrt-x86_64-pkgconf
+            mingw-w64-ucrt-x86_64-python
+            mingw-w64-ucrt-x86_64-cunit
+
+      - name: Configure
+        run: >
+          cmake -S . -B build -G Ninja
+          -DCMAKE_BUILD_TYPE=Debug
+          "-DCMAKE_C_FLAGS_DEBUG=-g -O1"
+          -DWARNINGS_AS_ERRORS=ON
+
+      - name: Build
+        run: cmake --build build --parallel --target $TARGETS
+
+      - name: Test
+        run: ctest --test-dir build --output-on-failure

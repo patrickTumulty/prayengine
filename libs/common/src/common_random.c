@@ -12,7 +12,7 @@
  */
 float randomFloat(float min, float max)
 {
-    float normalized = (float)random() / (float)RAND_MAX;
+    float normalized = (float)rand() / (float)RAND_MAX;
     return min + (normalized * (max - min));
 }
 
@@ -25,6 +25,6 @@ float randomFloat(float min, float max)
  */
 int randomInt(int min, int max)
 {
-    double normalized = (double)random() / ((double)RAND_MAX + 1.0);
+    double normalized = (double)rand() / ((double)RAND_MAX + 1.0);
     return (int)(min + (normalized * (max - min)));
 }

@@ -2,7 +2,6 @@
 #include "bool_mat.h"
 #include "common_types.h"
 #include "tmem.h"
-#include <asm-generic/errno.h>
 #include <math.h>
 #include <stdint.h>
 #include <stdlib.h>

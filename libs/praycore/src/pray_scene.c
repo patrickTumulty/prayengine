@@ -24,6 +24,7 @@ Scene *praySceneNew(char *name, SceneCallbacks callbacks)
 {
     Scene *scene = tmemcalloc(1, sizeof(Scene));
     scene->callbacks = callbacks;
+    scene->fixedRate = SCENE_DEFAULT_FIXED_RATE;
     SET_IF_NULL(scene->callbacks.init, initSceneNoOpCallback);
     SET_IF_NULL(scene->callbacks.start, sceneNoOpCallback);
     SET_IF_NULL(scene->callbacks.stop, sceneNoOpCallback);
@@ -36,6 +37,11 @@ Scene *praySceneNew(char *name, SceneCallbacks callbacks)
 void praySceneSetMode(Scene *scene, SceneMode mode)
 {
     scene->mode = mode;
+}
+
+void praySceneSetFixedRate(Scene *scene, int stepsPerSecond)
+{
+    scene->fixedRate = stepsPerSecond > 0 ? stepsPerSecond : SCENE_DEFAULT_FIXED_RATE;
 }
 
 void praySceneFree(Scene *scene)

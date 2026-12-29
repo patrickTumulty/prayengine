@@ -18,6 +18,8 @@ set(
     src/pointer_map.c
 )
 
+find_package(Threads REQUIRED)
+
 add_library(${PROJECT_NAME} STATIC ${SOURCE_FILES})
 target_include_directories(${PROJECT_NAME} PUBLIC include)
 target_link_libraries(${PROJECT_NAME}
@@ -25,6 +27,7 @@ target_link_libraries(${PROJECT_NAME}
         crox-base
         crox-data-structures
         crox-logging
+        Threads::Threads
     PRIVATE
         m
 )

@@ -12,7 +12,9 @@ typedef struct
     Callback start;
     Callback stop;
     Callback destroy;
-    Callback gameUpdate;
+    Callback gameUpdate;              // Once per frame, before the other updates. For input.
+    Callback fixedUpdate;             // In steps of equal time, so any number of times per frame. See pray_time.h.
+    Callback lateUpdate;              // Once per frame, after the steps. For what follows something, like cameras.
     Callback renderPrepare;           // Before the other two and without a camera, to draw to textures like shadow maps
     Callback renderUpdateWorldSpace;  // Through the 2D or 3D camera, depending on the scene
     Callback renderUpdateScreenSpace; // In pixels of the window, on top of the world. For the UI.
@@ -38,6 +40,8 @@ void praySystemsRunDestroy(SystemsContext *context);
 void praySystemsRunStart(SystemsContext *context);
 void praySystemsRunStop(SystemsContext *context);
 void praySystemsRunGameUpdate(SystemsContext *context);
+void praySystemsRunFixedUpdate(SystemsContext *context);
+void praySystemsRunLateUpdate(SystemsContext *context);
 void praySystemsRunRenderPrepare(SystemsContext *context);
 void praySystemsRunRenderUpdateWorldSpace(SystemsContext *context);
 void praySystemsRunRenderUpdateScreenSpace(SystemsContext *context);
