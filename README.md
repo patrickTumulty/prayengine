@@ -23,6 +23,8 @@ ctest --test-dir build
 
 The tests need [CUnit](https://cunit.sourceforge.net/). Turn them off with `-DBUILD_TESTS=OFF`.
 
+On Windows, build with GCC from [MSYS2](https://www.msys2.org/) (the UCRT64 environment). MSVC isn't supported, because the engine uses C23.
+
 If you cloned before the submodules moved to `extern/`, run `git submodule update --init` after pulling.
 
 ## Components and Types

@@ -39,9 +39,9 @@ void commonUtilsStructMatrixAllocateTest(void)
         for (int j = 0; j < width; j++)
         {
             TestStruct *ts = &mat[i][j];
-            CU_ASSERT_PTR_EQUAL_FATAL(ts->i, i);
-            CU_ASSERT_PTR_EQUAL_FATAL(ts->j, j);
-            CU_ASSERT_PTR_EQUAL_FATAL(ts->product, i * j);
+            CU_ASSERT_EQUAL_FATAL(ts->i, i);
+            CU_ASSERT_EQUAL_FATAL(ts->j, j);
+            CU_ASSERT_EQUAL_FATAL(ts->product, i * j);
         }
     }
 
@@ -75,7 +75,7 @@ void commonUtilsMatrixAllocateTest(void)
     {
         for (int j = 0; j < width; j++)
         {
-            CU_ASSERT_PTR_EQUAL_FATAL(mat[i][j], i * j);
+            CU_ASSERT_EQUAL_FATAL(mat[i][j], i * j);
         }
     }
 

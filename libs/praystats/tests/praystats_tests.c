@@ -2,7 +2,7 @@
 #include <CUnit/Basic.h>
 #include <CUnit/CUnit.h>
 #include <stdio.h>
-#include <threads.h>
+#include <time.h>
 
 typedef void (*FrameBody)(int frame);
 
@@ -11,7 +11,7 @@ static PrayStatsValue values[PRAY_STATS_MAX_VALUES];
 
 static void sleepMs(int milliseconds)
 {
-    thrd_sleep(&(struct timespec){.tv_nsec = milliseconds * 1'000'000L}, nullptr);
+    nanosleep(&(struct timespec){.tv_nsec = milliseconds * 1'000'000L}, nullptr);
 }
 
 static void restart()

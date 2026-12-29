@@ -7,8 +7,10 @@
 #include "tmem.h"
 #include <CUnit/Basic.h>
 #include <CUnit/CUnit.h>
-#include <pthread.h>
+#include <inttypes.h>
 #include <stdio.h>
+#include <string.h>
+#include <time.h>
 
 typedef struct
 {
@@ -168,7 +170,7 @@ void pmapResizeTest(void)
 u64 getTimestampNanos()
 {
     struct timespec ts;
-    timespec_get(&ts, TIME_UTC);
+    clock_gettime(CLOCK_MONOTONIC, &ts);
     return (u64)(ts.tv_sec * 1000000000UL) + ts.tv_nsec;
 }
 
@@ -227,8 +229,8 @@ void pmapPerformanceTest(void)
     }
 
     t2 = getTimestampNanos();
-    printf("Map Time   : %lu ns\n", mapTime);
-    printf("Array Time : %lu ns\n", t2 - t1);
+    printf("Map Time   : %" PRIu64 " ns\n", mapTime);
+    printf("Array Time : %" PRIu64 " ns\n", t2 - t1);
 
     array_list_free(plist);
     pmapFree(&pmap);
