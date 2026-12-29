@@ -9,9 +9,21 @@ typedef void (*FrameBody)(int frame);
 static PrayStatsSection sections[PRAY_STATS_MAX_SECTIONS];
 static PrayStatsValue values[PRAY_STATS_MAX_VALUES];
 
-static void sleepMs(int milliseconds)
+static double nowMs()
 {
-    nanosleep(&(struct timespec){.tv_nsec = milliseconds * 1'000'000L}, nullptr);
+    struct timespec now;
+    clock_gettime(CLOCK_MONOTONIC, &now);
+    return ((double)now.tv_sec * 1e3) + ((double)now.tv_nsec / 1e6);
+}
+
+// Watches the clock, because sleeping for 1 ms can take 16 ms on Windows
+static void waitMs(int milliseconds)
+{
+    constexpr double MARGIN = 0.05; // So that rounding never makes it look too short
+    double endMs = nowMs() + milliseconds + MARGIN;
+    while (nowMs() < endMs)
+    {
+    }
 }
 
 static void restart()
@@ -31,7 +43,7 @@ static int runFrames(FrameBody body)
     {
         prayStatsFrameBegin();
         body(frame++);
-        sleepMs(50);
+        waitMs(50);
         prayStatsFrameEnd();
     }
     return frame;
@@ -49,7 +61,7 @@ static void nestedFrame(int)
     prayStatsEnd();
     prayStatsBegin("Draw");
     prayStatsBegin("First");
-    sleepMs(5);
+    waitMs(5);
     prayStatsEnd();
     prayStatsEnd();
     prayStatsBegin("Update");
@@ -104,10 +116,10 @@ static void frameTest()
 static void processingFrame(int)
 {
     prayStatsBegin("Update");
-    sleepMs(5);
+    waitMs(5);
     prayStatsEnd();
     prayStatsBegin(PRAY_STATS_PRESENT);
-    sleepMs(60);
+    waitMs(60);
     prayStatsEnd();
 }
 
@@ -130,7 +142,7 @@ static void processingTest()
 static void runFrameOf(int milliseconds)
 {
     prayStatsFrameBegin();
-    sleepMs(milliseconds);
+    waitMs(milliseconds);
     prayStatsFrameEnd();
 }
 
@@ -175,7 +187,7 @@ static void historyTest()
 static void spikeFrame(int frame)
 {
     prayStatsBegin("Spike");
-    sleepMs(frame == 0 ? 30 : 1);
+    waitMs(frame == 0 ? 30 : 1);
     prayStatsEnd();
     prayStatsSet("Height", frame == 0 ? 100 : 1);
 }
