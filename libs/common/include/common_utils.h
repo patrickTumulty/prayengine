@@ -11,9 +11,9 @@
 #define CLAMP(VAL, MIN_VAL, MAX_VAL) (MIN((MAX_VAL), MAX((MIN_VAL), (VAL))))
 #define BOOL2STR(B) ((B) ? "True" : "False")
 
-typedef void (*Callback)();
+typedef void (*Callback)(void);
 typedef void (*ConsumerCallback)(void *ptr);
-typedef void *(*ProducerCallback)();
+typedef void *(*ProducerCallback)(void);
 typedef void *(*ProducerConsumerCallback)(void *ptr);
 
 bool feq(float f1, float f2);

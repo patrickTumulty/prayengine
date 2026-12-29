@@ -9,7 +9,7 @@ typedef void (*FrameBody)(int frame);
 static PrayStatsSection sections[PRAY_STATS_MAX_SECTIONS];
 static PrayStatsValue values[PRAY_STATS_MAX_VALUES];
 
-static double nowMs()
+static double nowMs(void)
 {
     struct timespec now;
     clock_gettime(CLOCK_MONOTONIC, &now);
@@ -19,14 +19,14 @@ static double nowMs()
 // Watches the clock, because sleeping for 1 ms can take 16 ms on Windows
 static void waitMs(int milliseconds)
 {
-    constexpr double MARGIN = 0.05; // So that rounding never makes it look too short
+    const double MARGIN = 0.05; // So that rounding never makes it look too short
     double endMs = nowMs() + milliseconds + MARGIN;
     while (nowMs() < endMs)
     {
     }
 }
 
-static void restart()
+static void restart(void)
 {
     prayStatsSetEnabled(false);
     prayStatsFrameBegin();
@@ -49,11 +49,11 @@ static int runFrames(FrameBody body)
     return frame;
 }
 
-static void emptyFrame(int)
+static void emptyFrame(int unused)
 {
 }
 
-static void nestedFrame(int)
+static void nestedFrame(int unused)
 {
     prayStatsBegin("Update");
     prayStatsBegin("First");
@@ -77,7 +77,7 @@ static void checkSection(int index, const char *name, int depth, float calls)
     CU_ASSERT_DOUBLE_EQUAL(sections[index].callsPerFrame, calls, 0.001);
 }
 
-static void sectionsTest()
+static void sectionsTest(void)
 {
     restart();
     runFrames(nestedFrame);
@@ -94,7 +94,7 @@ static void sectionsTest()
     CU_ASSERT_FALSE(sections[0].hasGpuTime);
 }
 
-static void unusedSectionsTest()
+static void unusedSectionsTest(void)
 {
     restart();
     runFrames(nestedFrame);
@@ -102,7 +102,7 @@ static void unusedSectionsTest()
     CU_ASSERT_EQUAL(prayStatsGetSections(sections), 0);
 }
 
-static void frameTest()
+static void frameTest(void)
 {
     restart();
     runFrames(emptyFrame);
@@ -113,7 +113,7 @@ static void frameTest()
     CU_ASSERT_DOUBLE_EQUAL(frame.fps, 1000 / frame.averageMs, 0.01);
 }
 
-static void processingFrame(int)
+static void processingFrame(int unused)
 {
     prayStatsBegin("Update");
     waitMs(5);
@@ -123,7 +123,7 @@ static void processingFrame(int)
     prayStatsEnd();
 }
 
-static void processingTest()
+static void processingTest(void)
 {
     restart();
     runFrames(processingFrame);
@@ -156,9 +156,12 @@ static int countSlicesOver(const PrayStatsSlice slices[], int count, float milli
     return over;
 }
 
-static void historyTest()
+static void historyTest(void)
 {
-    constexpr int COUNT = 100; // Of 10 ms each
+    enum
+    {
+        COUNT = 100, // Of 10 ms each
+    };
     PrayStatsSlice slices[COUNT];
     restart();
     prayStatsSetWindow(1);
@@ -192,12 +195,12 @@ static void spikeFrame(int frame)
     prayStatsSet("Height", frame == 0 ? 100 : 1);
 }
 
-static void steadyFrame(int)
+static void steadyFrame(int unused)
 {
     spikeFrame(1);
 }
 
-static void windowTest()
+static void windowTest(void)
 {
     restart();
     runFrames(spikeFrame);
@@ -235,7 +238,7 @@ static void valuesFrame(int frame)
     }
 }
 
-static void valuesTest()
+static void valuesTest(void)
 {
     restart();
     int frames = runFrames(valuesFrame);
@@ -249,7 +252,7 @@ static void valuesTest()
     CU_ASSERT_DOUBLE_EQUAL(values[3].average, 7, 0.001);
 }
 
-static void disabledTest()
+static void disabledTest(void)
 {
     restart();
     prayStatsSetEnabled(false);
@@ -267,14 +270,14 @@ static void disabledTest()
     prayStatsFrameEnd();
 }
 
-static void unbalancedFrame(int)
+static void unbalancedFrame(int unused)
 {
     prayStatsEnd();
     prayStatsBegin("Left open");
     prayStatsBegin("Also left open");
 }
 
-static void unbalancedTest()
+static void unbalancedTest(void)
 {
     restart();
     runFrames(unbalancedFrame);
@@ -283,7 +286,7 @@ static void unbalancedTest()
     checkSection(1, "Also left open", 1, 1);
 }
 
-static void overflowingFrame(int)
+static void overflowingFrame(int unused)
 {
     char name[100];
     for (int i = 0; i < PRAY_STATS_MAX_SECTIONS * 2; i++)
@@ -305,7 +308,7 @@ static void overflowingFrame(int)
     }
 }
 
-static void overflowTest()
+static void overflowTest(void)
 {
     restart();
     runFrames(overflowingFrame);
@@ -313,13 +316,13 @@ static void overflowTest()
     CU_ASSERT_EQUAL(prayStatsGetValues(values), PRAY_STATS_MAX_VALUES);
 }
 
-static void longNamesFrame(int)
+static void longNamesFrame(int unused)
 {
     prayStatsBegin("This name is a lot longer than what there is room for in a section");
     prayStatsEnd();
 }
 
-static void longNamesTest()
+static void longNamesTest(void)
 {
     restart();
     runFrames(longNamesFrame);
@@ -336,7 +339,7 @@ static void endFakeTiming(int timing)
     prayStatsAddGpuTime(timing - 10, 1.5);
 }
 
-static void gpuFrame(int)
+static void gpuFrame(int unused)
 {
     prayStatsBegin("Update");
     prayStatsEnd();
@@ -347,7 +350,7 @@ static void gpuFrame(int)
     prayStatsAddGpuTime(PRAY_STATS_NONE, 100);
 }
 
-static void gpuTest()
+static void gpuTest(void)
 {
     restart();
     prayStatsSetGpuTimer((PrayStatsGpuTimer){beginFakeTiming, endFakeTiming});
@@ -357,16 +360,16 @@ static void gpuTest()
     CU_ASSERT(sections[1].hasGpuTime);
     CU_ASSERT_DOUBLE_EQUAL(sections[1].gpuMs, 3, 0.001);
 
-    prayStatsSetGpuTimer((PrayStatsGpuTimer){});
+    prayStatsSetGpuTimer((PrayStatsGpuTimer){0});
     restart();
     runFrames(gpuFrame);
     CU_ASSERT_EQUAL_FATAL(prayStatsGetSections(sections), 2);
     CU_ASSERT_FALSE(sections[1].hasGpuTime);
 }
 
-void registerPrayStatsTests()
+void registerPrayStatsTests(void)
 {
-    CU_pSuite suite = CU_add_suite("Pray Stats Tests", nullptr, nullptr);
+    CU_pSuite suite = CU_add_suite("Pray Stats Tests", NULL, NULL);
     CU_add_test(suite, "Sections", sectionsTest);
     CU_add_test(suite, "Unused sections", unusedSectionsTest);
     CU_add_test(suite, "Frame", frameTest);

@@ -142,7 +142,7 @@ void setGetTest(void)
 
 void registerBoolMatTests(void)
 {
-    CU_pSuite suite = CU_add_suite("Bool Mat Tests", nullptr, nullptr);
+    CU_pSuite suite = CU_add_suite("Bool Mat Tests", NULL, NULL);
     CU_add_test(suite, "Init Bool Mat (False)", initBoolMatFalse);
     CU_add_test(suite, "Init Bool Mat (True)", initBoolMatTrue);
     CU_add_test(suite, "Out-of-Bounds", boolMapOutOfBounds);

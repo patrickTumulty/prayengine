@@ -11,6 +11,7 @@
 #include "tmem.h"
 #include <CUnit/Basic.h>
 #include <CUnit/CUnit.h>
+#include <stdalign.h>
 #include <stddef.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -21,14 +22,14 @@ static int countEntitiesWithTypes(const type_t *const *types, u32 typesCount)
 {
     int count = 0;
     EntityIterator iterator = prayEntityIteratorNew();
-    while (prayEntityIteratorNext(&iterator, types, typesCount) != nullptr)
+    while (prayEntityIteratorNext(&iterator, types, typesCount) != NULL)
     {
         count++;
     }
     return count;
 }
 
-void createEntityTest()
+void createEntityTest(void)
 {
     prayEntityRegistryInit();
     registerTestComponents();
@@ -93,14 +94,14 @@ void createEntityTest()
     prayComponentDestroy();
     prayEntityRegistryDestroy();
 
-    auto stats = tMemGetStats();
+    TMemStats stats = tMemGetStats();
     CU_ASSERT_EQUAL(stats.current, 0);
 }
 
 #define LUKE_typeid(HealthComponent) 87
 #define VADER_typeid(HealthComponent) 34
 
-void entityRegistryTest()
+void entityRegistryTest(void)
 {
     prayEntityRegistryInit();
     registerTestComponents();
@@ -190,11 +191,11 @@ void entityRegistryTest()
     prayComponentDestroy();
     prayEntityRegistryDestroy();
 
-    auto stats = tMemGetStats();
+    TMemStats stats = tMemGetStats();
     CU_ASSERT_EQUAL(stats.current, 0);
 }
 
-void entityWithComponentAllocations()
+void entityWithComponentAllocations(void)
 {
     prayEntityRegistryInit();
     registerTestComponents();
@@ -229,11 +230,11 @@ void entityWithComponentAllocations()
     prayComponentDestroy();
     prayEntityRegistryDestroy();
 
-    auto stats = tMemGetStats();
+    TMemStats stats = tMemGetStats();
     CU_ASSERT_EQUAL(stats.current, 0);
 }
 
-void componentLookupTest()
+void componentLookupTest(void)
 {
     prayEntityRegistryInit();
     registerTestComponents();
@@ -247,15 +248,15 @@ void componentLookupTest()
     CU_ASSERT_TRUE(hasComponent(entity, WorldComponent));
     CU_ASSERT_FALSE(hasComponent(entity, PlayerComponent));
     CU_ASSERT_FALSE(hasComponent(entity, EnemyComponent)); // Highest id: past the end of the offset table
-    CU_ASSERT_PTR_NULL(prayEntityGetComponent(entity, nullptr));
-    CU_ASSERT_PTR_NULL(prayEntityGetComponent(nullptr, type(HealthComponent)));
+    CU_ASSERT_PTR_NULL(prayEntityGetComponent(entity, NULL));
+    CU_ASSERT_PTR_NULL(prayEntityGetComponent(NULL, type(HealthComponent)));
 
     CU_ASSERT_TRUE(prayEntityHasComponents(entity, type(WorldComponent), type(HealthComponent)));
     CU_ASSERT_FALSE(prayEntityHasComponents(entity, type(WorldComponent), type(PlayerComponent)));
 
-    HealthComponent *health = nullptr;
-    WorldComponent *world = nullptr;
-    PlayerComponent *player = nullptr;
+    HealthComponent *health = NULL;
+    WorldComponent *world = NULL;
+    PlayerComponent *player = NULL;
     ComponentRef refs[] = {
         COMPONENT_REF(type(HealthComponent), &health),
         COMPONENT_REF(type(WorldComponent), &world),
@@ -287,11 +288,11 @@ void componentLookupTest()
     prayEntityRegistryDestroy();
     prayComponentDestroy();
 
-    auto stats = tMemGetStats();
+    TMemStats stats = tMemGetStats();
     CU_ASSERT_EQUAL(stats.current, 0);
 }
 
-void registrySlotReuseTest()
+void registrySlotReuseTest(void)
 {
     prayEntityRegistryInit();
     registerTestComponents();
@@ -325,7 +326,7 @@ void registrySlotReuseTest()
     prayEntityRegistryDestroy(); // Frees everything still registered
     prayComponentDestroy();
 
-    auto stats = tMemGetStats();
+    TMemStats stats = tMemGetStats();
     CU_ASSERT_EQUAL(stats.current, 0);
 }
 
@@ -338,20 +339,20 @@ static Entity *addHealthEntity(u32 currentHealth)
     return entity;
 }
 
-static void cleanupAndCheckForLeaks()
+static void cleanupAndCheckForLeaks(void)
 {
     prayEntityRegistryDestroy();
     prayComponentDestroy();
     CU_ASSERT_EQUAL(tMemGetStats().current, 0);
 }
 
-void destroyEntityTest()
+void destroyEntityTest(void)
 {
     prayEntityRegistryInit();
     registerTestComponents();
 
     Entity *entity = addHealthEntity(5);
-    CU_ASSERT_EQUAL(prayEntityDestroy(nullptr), RC_BAD_INPUT_ARG);
+    CU_ASSERT_EQUAL(prayEntityDestroy(NULL), RC_BAD_INPUT_ARG);
     CU_ASSERT_EQUAL(prayEntityDestroy(entity), RC_OK);
     CU_ASSERT_EQUAL(prayEntityDestroy(entity), RC_ALREADY_DONE);
     CU_ASSERT_EQUAL(prayEntityRegister(entity), RC_BAD_INPUT_ARG);
@@ -373,7 +374,7 @@ void destroyEntityTest()
     cleanupAndCheckForLeaks();
 }
 
-void nestedForEachTest()
+void nestedForEachTest(void)
 {
     prayEntityRegistryInit();
     registerTestComponents();
@@ -411,7 +412,7 @@ void nestedForEachTest()
     cleanupAndCheckForLeaks();
 }
 
-void changeEntitiesDuringForEachTest()
+void changeEntitiesDuringForEachTest(void)
 {
     prayEntityRegistryInit();
     registerTestComponents();
@@ -444,13 +445,13 @@ void changeEntitiesDuringForEachTest()
     cleanupAndCheckForLeaks();
 }
 
-void entityHandleTest()
+void entityHandleTest(void)
 {
     prayEntityRegistryInit();
     registerTestComponents();
 
-    CU_ASSERT_PTR_NULL(prayEntityFromHandle((EntityHandle){}));
-    CU_ASSERT_PTR_NULL(prayEntityFromHandle(prayEntityGetHandle(nullptr)));
+    CU_ASSERT_PTR_NULL(prayEntityFromHandle((EntityHandle){0}));
+    CU_ASSERT_PTR_NULL(prayEntityFromHandle(prayEntityGetHandle(NULL)));
     Entity *unregistered = prayEntityNew(type(HealthComponent));
     CU_ASSERT_PTR_NULL(prayEntityFromHandle(prayEntityGetHandle(unregistered)));
     prayEntityFree(unregistered);
@@ -476,7 +477,7 @@ void entityHandleTest()
     CU_ASSERT_PTR_NULL(prayEntityFromHandle(secondHandle));
 }
 
-void destroyAllEntitiesTest()
+void destroyAllEntitiesTest(void)
 {
     prayEntityRegistryInit();
     registerTestComponents();
@@ -500,12 +501,12 @@ void destroyAllEntitiesTest()
 
 static int systemUpdateCount = 0;
 
-static void countSystemUpdate()
+static void countSystemUpdate(void)
 {
     systemUpdateCount++;
 }
 
-void clearSystemsTest()
+void clearSystemsTest(void)
 {
     systemUpdateCount = 0;
     SystemsContext context;
@@ -524,7 +525,7 @@ void clearSystemsTest()
     praySystemsContextDestroy(&context);
 }
 
-void defaultSystemsTest()
+void defaultSystemsTest(void)
 {
     prayEntityRegistryInit();
     SystemsContext context;
@@ -548,12 +549,12 @@ void defaultSystemsTest()
     prayEntityRegistryDestroy();
 }
 
-static void countRender()
+static void countRender(void)
 {
     systemUpdateCount++;
 }
 
-void renderPassesTest()
+void renderPassesTest(void)
 {
     systemUpdateCount = 0;
     SystemsContext context;
@@ -569,7 +570,7 @@ void renderPassesTest()
     praySystemsContextDestroy(&context);
 }
 
-void updatePassesTest()
+void updatePassesTest(void)
 {
     systemUpdateCount = 0;
     SystemsContext context;
@@ -588,18 +589,18 @@ void updatePassesTest()
     praySystemsContextDestroy(&context);
 }
 
-void sceneModeTest()
+void sceneModeTest(void)
 {
-    Scene *scene = praySceneNew("Scene", (SceneCallbacks){});
+    Scene *scene = praySceneNew("Scene", (SceneCallbacks){0});
     CU_ASSERT_EQUAL(scene->mode, SCENE_2D);
     praySceneSetMode(scene, SCENE_3D);
     CU_ASSERT_EQUAL(scene->mode, SCENE_3D);
     praySceneFree(scene);
 }
 
-void registerEntityTests()
+void registerEntityTests(void)
 {
-    CU_pSuite suite = CU_add_suite("Entity Tests", nullptr, nullptr);
+    CU_pSuite suite = CU_add_suite("Entity Tests", NULL, NULL);
     CU_add_test(suite, "Create Entity Test", createEntityTest);
     CU_add_test(suite, "Entity Registry Test", entityRegistryTest);
     CU_add_test(suite, "Entity with Component Allocations", entityWithComponentAllocations);

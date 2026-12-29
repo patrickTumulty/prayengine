@@ -9,7 +9,7 @@ void praySystemNoop(void)
     // no-op
 }
 
-SystemsContext *praySystemsContextNew()
+SystemsContext *praySystemsContextNew(void)
 {
     SystemsContext *context = tmemcalloc(1, sizeof(SystemsContext));
     praySystemsContextInit(context);
@@ -30,7 +30,7 @@ void praySystemsContextInit(SystemsContext *context)
 void praySystemsContextDestroy(SystemsContext *context)
 {
     array_list_free(context->systems);
-    context->systems = nullptr;
+    context->systems = NULL;
 }
 
 /**
@@ -41,7 +41,7 @@ void praySystemsContextClear(SystemsContext *context)
     array_list_clear(context->systems);
 }
 
-#define SET_NOOP_IF_NULL(A) (A) = (A) != nullptr ? (A) : praySystemNoop
+#define SET_NOOP_IF_NULL(A) (A) = (A) != NULL ? (A) : praySystemNoop
 
 rc_t praySystemsRegister(SystemsContext *context, System system)
 {

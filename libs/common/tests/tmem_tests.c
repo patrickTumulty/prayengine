@@ -111,7 +111,7 @@ void tMemRedefinition(void)
 
 void registerTMemTests(void)
 {
-    CU_pSuite suite = CU_add_suite("TMem Tests", nullptr, nullptr);
+    CU_pSuite suite = CU_add_suite("TMem Tests", NULL, NULL);
     CU_add_test(suite, "TMem Test", tMemTest);
     CU_add_test(suite, "TMem Calloc Array", tMemCallocArray);
     CU_add_test(suite, "TMem Redefinition", tMemRedefinition);

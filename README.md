@@ -2,7 +2,7 @@
   🙏 Pray Engine 🙏
 </h1>
 
-The `prayengine` is a hobbyist project. Built on top of [raylib](https://github.com/raysan5/raylib), `prayengine` provides an entity component system (ECS) for structuring and organizing your game project.  
+The `prayengine` is a hobbyist project. Built on top of [raylib](https://github.com/raysan5/raylib), `prayengine` is written in C11 and provides an entity component system (ECS) for structuring and organizing your game project.  
 
 ## Getting Started
 
@@ -23,7 +23,7 @@ ctest --test-dir build
 
 The tests need [CUnit](https://cunit.sourceforge.net/). Turn them off with `-DBUILD_TESTS=OFF`.
 
-On Windows, build with GCC from [MSYS2](https://www.msys2.org/) (the UCRT64 environment). MSVC isn't supported, because the engine uses C23.
+On Windows, build with GCC from [MSYS2](https://www.msys2.org/) (the UCRT64 environment). MSVC isn't supported, because the engine uses POSIX threads and clocks.
 
 If you cloned before the submodules moved to `extern/`, run `git submodule update --init` after pulling.
 
@@ -50,13 +50,13 @@ To remember an entity for longer than a frame, keep a handle instead of a pointe
 ```c
 missile->target = prayEntityGetHandle(entity);
 
-Entity *target = prayEntityFromHandle(missile->target); // nullptr if it was destroyed
+Entity *target = prayEntityFromHandle(missile->target); // NULL if it was destroyed
 ```
 
 To make your own component, use `DECLARE_TYPE(T)` in a header and `DEFINE_TYPE(T)` in a source file, then register it at startup with an optional init and deinit function:
 
 ```c
-registerComponent(Player, nullptr, nullptr);
+registerComponent(Player, NULL, NULL);
 ```
 
 To identify a component in a save file, write `typeid(T)`. It is a hash of the type's name, so it is the same on every run. When loading, `prayComponentFindByTypeId` turns it back into a type handle. Types also have a runtime ID, which the engine uses for fast lookups. It can change between runs, so never save it.

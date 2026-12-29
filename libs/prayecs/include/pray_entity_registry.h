@@ -6,16 +6,16 @@
 #include "pray_entity.h"
 #include <stdint.h>
 
-void prayEntityRegistryInit();
-void prayEntityRegistryDestroy();
+void prayEntityRegistryInit(void);
+void prayEntityRegistryDestroy(void);
 rc_t prayEntityRegister(Entity *entity);
 rc_t prayEntityUnregister(Entity *entity);
 rc_t prayEntityDestroy(Entity *entity);
-void prayEntityFreeDestroyed();
-i32 prayEntityCount(); // Registered entities
+void prayEntityFreeDestroyed(void);
+i32 prayEntityCount(void); // Registered entities
 
 // Like prayEntityDestroy for every registered entity. The engine does this at the end of every scene.
-void prayEntityDestroyAll();
+void prayEntityDestroyAll(void);
 
 /*
  * Remembers an entity for longer than a frame. A pointer would be invalid once
@@ -24,9 +24,9 @@ void prayEntityDestroyAll();
  * missile->target = prayEntityGetHandle(entity);
  * ...
  * Entity *target = prayEntityFromHandle(missile->target);
- * if (target != nullptr)
+ * if (target != NULL)
  *
- * It costs about as much as an array access. An empty handle, {}, is no entity.
+ * It costs about as much as an array access. An empty handle, {0}, is no entity.
  */
 typedef struct
 {
@@ -36,7 +36,7 @@ typedef struct
 
 // Empty if the entity isn't registered. Registering an entity again makes its earlier handles invalid.
 EntityHandle prayEntityGetHandle(const Entity *entity);
-// nullptr if the entity is gone
+// NULL if the entity is gone
 Entity *prayEntityFromHandle(EntityHandle handle);
 
 /*
@@ -54,7 +54,7 @@ typedef struct
     u64 registrationsAtStart;
 } EntityIterator;
 
-EntityIterator prayEntityIteratorNew();
+EntityIterator prayEntityIteratorNew(void);
 Entity *prayEntityIteratorNext(EntityIterator *iterator, const type_t *const *types, u32 typesCount);
 
 /*
@@ -73,9 +73,9 @@ Entity *prayEntityIteratorNext(EntityIterator *iterator, const type_t *const *ty
  * continue in the body act on the inner loop.
  */
 #define prayForEach(ENTITY, ...)                                                                                       \
-    for (EntityIterator prayIterator = prayEntityIteratorNew(), *prayRunOnce = &prayIterator; prayRunOnce != nullptr;  \
-         prayRunOnce = nullptr)                                                                                        \
-        for (Entity *ENTITY = prayEntityIteratorNext(&prayIterator, PRAY_TYPES(__VA_ARGS__)); (ENTITY) != nullptr;     \
+    for (EntityIterator prayIterator = prayEntityIteratorNew(), *prayRunOnce = &prayIterator; prayRunOnce != NULL;     \
+         prayRunOnce = NULL)                                                                                           \
+        for (Entity *ENTITY = prayEntityIteratorNext(&prayIterator, PRAY_TYPES(__VA_ARGS__)); (ENTITY) != NULL;        \
              (ENTITY) = prayEntityIteratorNext(&prayIterator, PRAY_TYPES(__VA_ARGS__)))
 
 #endif

@@ -21,7 +21,7 @@ static rc_t setMappings(const char *mappings)
  * @return RC_OK if successful
  *         RC_ERROR if failed to set the mapping
  */
-rc_t prayLoadGameControllerDB()
+rc_t prayLoadGameControllerDB(void)
 {
     return setMappings(gamecontroller_db_txt);
 }
@@ -38,10 +38,10 @@ rc_t prayLoadGameControllerDB()
  */
 rc_t prayLoadGameControllerDBFromFile(const char *filepath)
 {
-    char *buffer = nullptr;
+    char *buffer = NULL;
     u64 length = 0;
     FILE *f = fopen(filepath, "rb");
-    if (f == nullptr)
+    if (f == NULL)
     {
         lfLogError("unable to open file");
         return RC_NOT_FOUND;
@@ -52,7 +52,7 @@ rc_t prayLoadGameControllerDBFromFile(const char *filepath)
     fseek(f, 0, SEEK_SET);
 
     buffer = tmemcalloc(1, length);
-    if (buffer == nullptr)
+    if (buffer == NULL)
     {
         return RC_MEM_ALLOC_ERROR;
     }

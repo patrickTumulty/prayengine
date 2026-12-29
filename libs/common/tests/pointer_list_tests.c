@@ -46,7 +46,7 @@ void plistTest(void)
         ts->arg5 = 5UL * i;
     }
 
-    array_list_ptr_t plist = nullptr;
+    array_list_ptr_t plist = NULL;
     array_list_init_ptr(&plist, 5);
 
     CU_ASSERT_EQUAL(array_list_get_element_size(plist), sizeof(void *));
@@ -81,7 +81,7 @@ void plistTest(void)
         TestStruct *ptr = array_list_get_ptr(plist, i);
         CU_ASSERT_PTR_NOT_NULL(ptr);
         tmemfree(ptr);
-        rc_t rc = array_list_set_ptr(plist, i, nullptr);
+        rc_t rc = array_list_set_ptr(plist, i, NULL);
         CU_ASSERT_EQUAL(rc, RC_OK);
     }
 
@@ -93,13 +93,13 @@ void plistTest(void)
 
     array_list_free(plist);
 
-    auto stats = tMemGetStats();
+    TMemStats stats = tMemGetStats();
     CU_ASSERT_EQUAL(stats.current, 0);
 }
 
 void plistAppendTest(void)
 {
-    array_list_ptr_t plist = nullptr;
+    array_list_ptr_t plist = NULL;
     array_list_init_ptr(&plist, 0);
 
     CU_ASSERT_EQUAL(array_list_get_length(plist), 0);
@@ -128,13 +128,13 @@ void plistAppendTest(void)
 
     array_list_free(plist);
 
-    auto stats = tMemGetStats();
+    TMemStats stats = tMemGetStats();
     CU_ASSERT_EQUAL(stats.current, 0);
 }
 
 void plistResizeTest(void)
 {
-    array_list_ptr_t plist = nullptr;
+    array_list_ptr_t plist = NULL;
     array_list_init_ptr(&plist, 5);
 
     TestStruct structs[3] = {0};
@@ -173,13 +173,13 @@ void plistResizeTest(void)
 
     array_list_free(plist);
 
-    auto stats = tMemGetStats();
+    TMemStats stats = tMemGetStats();
     CU_ASSERT_EQUAL(stats.current, 0);
 }
 
 void plistClearTest(void)
 {
-    array_list_ptr_t plist = nullptr;
+    array_list_ptr_t plist = NULL;
     array_list_init_ptr(&plist, 5);
 
     TestStruct structs[3] = {0};
@@ -206,13 +206,13 @@ void plistClearTest(void)
 
     array_list_free(plist);
 
-    auto stats = tMemGetStats();
+    TMemStats stats = tMemGetStats();
     CU_ASSERT_EQUAL(stats.current, 0);
 }
 
 void plistLengthTest(void)
 {
-    array_list_ptr_t plist = nullptr;
+    array_list_ptr_t plist = NULL;
     array_list_init_ptr(&plist, 5);
 
     CU_ASSERT_EQUAL(array_list_get_length(plist), 5);
@@ -225,7 +225,7 @@ void plistLengthTest(void)
 
     array_list_free(plist);
 
-    auto stats = tMemGetStats();
+    TMemStats stats = tMemGetStats();
     CU_ASSERT_EQUAL(stats.current, 0);
 }
 
@@ -247,7 +247,7 @@ int intComparator(void *a, void *b)
 
 void plistSortTest(void)
 {
-    array_list_ptr_t plist = nullptr;
+    array_list_ptr_t plist = NULL;
     array_list_init_ptr(&plist, 5);
 
     int values[] = {5, 2, 8, 1, 9};
@@ -270,13 +270,13 @@ void plistSortTest(void)
 
     array_list_free(plist);
 
-    auto stats = tMemGetStats();
+    TMemStats stats = tMemGetStats();
     CU_ASSERT_EQUAL(stats.current, 0);
 }
 
 void plistShuffleTest(void)
 {
-    array_list_ptr_t plist = nullptr;
+    array_list_ptr_t plist = NULL;
     array_list_init_ptr(&plist, 10);
 
     int values[10];
@@ -356,13 +356,13 @@ void plistShuffleTest(void)
 
     array_list_free(plist);
 
-    auto stats = tMemGetStats();
+    TMemStats stats = tMemGetStats();
     CU_ASSERT_EQUAL(stats.current, 0);
 }
 
 void plistEdgeCasesTest(void)
 {
-    array_list_ptr_t plist = nullptr;
+    array_list_ptr_t plist = NULL;
     array_list_init_ptr(&plist, 0);
 
     CU_ASSERT_EQUAL(array_list_get_length(plist), 0);
@@ -370,7 +370,7 @@ void plistEdgeCasesTest(void)
     void *ptr = array_list_get_ptr(plist, 0);
     CU_ASSERT_PTR_NULL(ptr);
 
-    rc_t rc = array_list_set_ptr(plist, 0, nullptr);
+    rc_t rc = array_list_set_ptr(plist, 0, NULL);
     CU_ASSERT_EQUAL(rc, RC_BAD_INPUT_ARG);
 
     rc = plistReduce(plist);
@@ -382,7 +382,7 @@ void plistEdgeCasesTest(void)
 
     array_list_free(plist);
 
-    auto stats = tMemGetStats();
+    TMemStats stats = tMemGetStats();
     CU_ASSERT_EQUAL(stats.current, 0);
 }
 
@@ -399,15 +399,15 @@ void plistReduceTest(void)
         ts->arg5 = 5UL * i;
     }
 
-    array_list_ptr_t plist = nullptr;
+    array_list_ptr_t plist = NULL;
     array_list_init_ptr(&plist, 6);
 
     array_list_set_ptr(plist, 0, &structs[0]);
     array_list_set_ptr(plist, 1, &structs[1]);
-    array_list_set_ptr(plist, 2, nullptr);
+    array_list_set_ptr(plist, 2, NULL);
     array_list_set_ptr(plist, 3, &structs[2]);
-    array_list_set_ptr(plist, 4, nullptr);
-    array_list_set_ptr(plist, 5, nullptr);
+    array_list_set_ptr(plist, 4, NULL);
+    array_list_set_ptr(plist, 5, NULL);
 
     CU_ASSERT_EQUAL(array_list_get_length(plist), 6);
     plistReduce(plist);
@@ -422,7 +422,7 @@ void plistReduceTest(void)
 
     array_list_free(plist);
 
-    auto stats = tMemGetStats();
+    TMemStats stats = tMemGetStats();
     CU_ASSERT_EQUAL(stats.current, 0);
 }
 

@@ -56,6 +56,6 @@ void prayEntityGetComponents(Entity *entity, ComponentRef *refMap, u32 refMapLen
 
 #define getComponent(ENTITY, TYPE) ((TYPE *)prayEntityGetComponent((ENTITY), type(TYPE)))
 #define getComponentRef(ENTITY, TYPE) (*((TYPE *)prayEntityGetComponent((ENTITY), type(TYPE))))
-#define hasComponent(ENTITY, TYPE) (prayEntityGetComponent((ENTITY), type(TYPE)) != nullptr)
+#define hasComponent(ENTITY, TYPE) (prayEntityGetComponent((ENTITY), type(TYPE)) != NULL)
 
 #endif // ENTITY_H

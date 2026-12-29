@@ -23,14 +23,14 @@ rc_t prayComponentGetInitializer(const type_t *type, ComponentInitializer *compo
 type_t *prayComponentFindByTypeId(type_id typeID);
 type_t *prayComponentFindByRuntimeId(runtime_id runtimeID);
 rc_t prayComponentRegister(type_t *type, u64 componentSize, Consumer initCallback, Consumer deinitCallback);
-void prayComponentInit();
-void prayComponentDestroy();
+void prayComponentInit(void);
+void prayComponentDestroy(void);
 
 /*
- * Registers a component. INIT and DEINIT can be nullptr. The type only needs
+ * Registers a component. INIT and DEINIT can be NULL. The type only needs
  * DECLARE_TYPE and DEFINE_TYPE, for example:
  *
- * registerComponent(Transform2D, nullptr, nullptr);
+ * registerComponent(Transform2D, NULL, NULL);
  */
 #define registerComponent(TYPE, INIT, DEINIT) prayComponentRegister(type(TYPE), sizeof(TYPE), INIT, DEINIT)
 

@@ -7,7 +7,7 @@
 #include <CUnit/CUnit.h>
 #include <stdio.h>
 
-typedef enum : u32
+typedef enum
 {
     EVENT_A = 0,
     EVENT_B = 1,
@@ -32,7 +32,7 @@ static int eventHandlerCCount = 0;
 static int secondHandlerCount = 0;
 static int thirdHandlerCount = 0;
 
-static void clearEventCounters()
+static void clearEventCounters(void)
 {
     eventHandlerACount = 0;
     eventHandlerBCount = 0;
@@ -131,7 +131,7 @@ static void testMultipleHandlersOnSameEvent(void)
 
     prayEventsDestroy();
 
-    auto stats = tMemGetStats();
+    TMemStats stats = tMemGetStats();
     CU_ASSERT_EQUAL(stats.current, 0);
 }
 
@@ -205,7 +205,7 @@ static void testEventHandlersCalled(void)
     Event *eventC = prayEventsGetEvent(EVENT_C, 0);
     CU_ASSERT_PTR_NOT_NULL_FATAL(eventC);
     CU_ASSERT_PTR_NOT_NULL_FATAL(eventC->internal);
-    if (eventC->eventData == nullptr)
+    if (eventC->eventData == NULL)
     {
         CU_ASSERT_TRUE_FATAL(eventC->eventDataLen == 0);
     }
@@ -237,7 +237,7 @@ static void testEventHandlersCalled(void)
 
     prayEventsDestroy();
 
-    auto stats = tMemGetStats();
+    TMemStats stats = tMemGetStats();
     CU_ASSERT_EQUAL(stats.current, 0);
 }
 
@@ -270,7 +270,7 @@ static void testEventReuseAndMemoryManagement(void)
 
     prayEventsDestroy();
 
-    auto stats = tMemGetStats();
+    TMemStats stats = tMemGetStats();
     CU_ASSERT_EQUAL(stats.current, 0);
 }
 
@@ -286,7 +286,7 @@ static void testPostEventWithNoListeners(void)
 
     prayEventsDestroy();
 
-    auto stats = tMemGetStats();
+    TMemStats stats = tMemGetStats();
     CU_ASSERT_EQUAL(stats.current, 0);
 }
 
@@ -311,7 +311,7 @@ static void testDuplicateHandlerRegistration(void)
 
     prayEventsDestroy();
 
-    auto stats = tMemGetStats();
+    TMemStats stats = tMemGetStats();
     CU_ASSERT_EQUAL(stats.current, 0);
 }
 
@@ -332,7 +332,7 @@ static void testInitDestroyMultipleTimes(void)
     rc = prayEventsDestroy();
     CU_ASSERT_EQUAL(rc, RC_OK);
 
-    auto stats = tMemGetStats();
+    TMemStats stats = tMemGetStats();
     CU_ASSERT_EQUAL(stats.current, 0);
 }
 
@@ -454,9 +454,9 @@ static void testUnregisterThenPostFromHandler(void)
     prayEventsDestroy();
 }
 
-void registerPrayEventsTests()
+void registerPrayEventsTests(void)
 {
-    CU_pSuite suite = CU_add_suite("Pray Events Tests", nullptr, nullptr);
+    CU_pSuite suite = CU_add_suite("Pray Events Tests", NULL, NULL);
 
     CU_add_test(suite, "Test Event Handler", testEventHandlersCalled);
     CU_add_test(suite, "Test Event Consume Stops Handler Chain", testEventConsumeStopsHandlerChain);

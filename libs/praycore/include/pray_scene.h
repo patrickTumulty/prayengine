@@ -22,7 +22,7 @@ typedef enum
     SCENE_3D, // prayGetCamera3D
 } SceneMode;
 
-constexpr int SCENE_DEFAULT_FIXED_RATE = 60;
+#define SCENE_DEFAULT_FIXED_RATE 60
 
 typedef struct
 {

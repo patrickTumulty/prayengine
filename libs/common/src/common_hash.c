@@ -3,11 +3,11 @@
 #include "common_types.h"
 #include <stddef.h>
 
-static constexpr u32 FNV_OFFSET_BASIS_32 = 2166136261u;
-static constexpr u64 FNV_OFFSET_BASIS_64 = 14695981039346656037ul;
+static const u32 FNV_OFFSET_BASIS_32 = 2166136261u;
+static const u64 FNV_OFFSET_BASIS_64 = 14695981039346656037ul;
 
-static constexpr u32 FNV_PRIME_32 = 16777619u;
-static constexpr u64 FNV_PRIME_64 = 1099511628211ul;
+static const u32 FNV_PRIME_32 = 16777619u;
+static const u64 FNV_PRIME_64 = 1099511628211ul;
 
 /**
  * @brief FNV-1 (Fowler-Noll-Vo)

@@ -28,25 +28,25 @@
 #include <stdlib.h>
 #include <time.h>
 
-constexpr int TARGET_FPS = 60;
+#define TARGET_FPS 60
 
-constexpr float WORLD_WIDTH = 540;
-constexpr float WORLD_HEIGHT = 760;
-constexpr float FLOOR_Y = 690;
+static const float WORLD_WIDTH = 540;
+static const float WORLD_HEIGHT = 760;
+static const float FLOOR_Y = 690;
 
-constexpr float HANDS_X = 160;
-constexpr float HANDS_RADIUS = 19; // Slightly smaller than the drawing, to be forgiving
-constexpr float GRAVITY = 1500;
-constexpr float FLAP_SPEED = -440;
-constexpr float MAX_FALL_SPEED = 620;
+static const float HANDS_X = 160;
+static const float HANDS_RADIUS = 19; // Slightly smaller than the drawing, to be forgiving
+static const float GRAVITY = 1500;
+static const float FLAP_SPEED = -440;
+static const float MAX_FALL_SPEED = 620;
 
-constexpr float SCROLL_SPEED = 175;
-constexpr float GATE_SPACING = 265;
-constexpr float GATE_WIDTH = 66;
-constexpr float START_GAP = 205;
-constexpr float MIN_GAP = 160;
-constexpr float FLAME_HEIGHT = 30; // Decoration only, it can't be hit
-constexpr int CANDLES_PER_HOUR = 10;
+static const float SCROLL_SPEED = 175;
+static const float GATE_SPACING = 265;
+static const float GATE_WIDTH = 66;
+static const float START_GAP = 205;
+static const float MIN_GAP = 160;
+static const float FLAME_HEIGHT = 30; // Decoration only, it can't be hit
+#define CANDLES_PER_HOUR 10
 
 static const Color WALL_TOP = {30, 26, 48, 255};
 static const Color WALL_BOTTOM = {58, 44, 66, 255};
@@ -77,7 +77,7 @@ static const Hour HOURS[] = {
     {"Lauds", {214, 130, 170, 255}},
     {"Prime", {240, 200, 110, 255}},
 };
-constexpr int HOURS_COUNT = sizeof(HOURS) / sizeof(HOURS[0]);
+#define HOURS_COUNT ((int)(sizeof(HOURS) / sizeof(HOURS[0])))
 
 typedef struct
 {
@@ -119,18 +119,18 @@ typedef struct
     int best;
 } Game;
 
-static Game game = {};
-static Entity *handsEntity = nullptr; // Lives as long as the Hands system
+static Game game = {0};
+static Entity *handsEntity = NULL; // Lives as long as the Hands system
 
 // ---------------------------------------------------------------- Helpers
 
-static float frameTime()
+static float frameTime(void)
 {
     // Limited so that a stall doesn't make everything jump
     return MIN(GetFrameTime(), 1.0f / 30.0f);
 }
 
-static bool flapPressed()
+static bool flapPressed(void)
 {
     return IsKeyPressed(KEY_SPACE) || IsKeyPressed(KEY_UP) || IsMouseButtonPressed(MOUSE_BUTTON_LEFT) ||
            IsGamepadButtonPressed(0, GAMEPAD_BUTTON_RIGHT_FACE_DOWN);
@@ -144,7 +144,7 @@ static void setState(GameState state)
 
 static void addToWorld(Entity *entity)
 {
-    if (entity == nullptr || prayEntityRegister(entity) != RC_OK)
+    if (entity == NULL || prayEntityRegister(entity) != RC_OK)
     {
         lfLogError("Unable to create entity");
         exit(EXIT_FAILURE);
@@ -162,12 +162,12 @@ static Rectangle candleRectangle(Vector2 position, const Gate *gate)
     return (Rectangle){position.x - (GATE_WIDTH * 0.5f), top, GATE_WIDTH, FLOOR_Y - top};
 }
 
-static void spawnGate()
+static void spawnGate(void)
 {
     int hour = game.score / CANDLES_PER_HOUR;
     Entity *entity = prayEntityNew(type(Transform2D), type(Gate));
     addToWorld(entity);
-    auto gate = getComponent(entity, Gate);
+    Gate *gate = getComponent(entity, Gate);
     gate->gapHeight = MAX(MIN_GAP, START_GAP - ((float)hour * 12));
     gate->swayHeight = MIN(45, (float)hour * 15); // Gaps hold still during the first hour
     gate->phase = randomFloat(0, 2 * PI);
@@ -183,7 +183,7 @@ static void startRun(GameState state)
         prayEntityDestroy(entity);
     }
 
-    getComponentRef(handsEntity, Hands) = (Hands){};
+    getComponentRef(handsEntity, Hands) = (Hands){0};
     getComponentRef(handsEntity, Transform2D) = (Transform2D){.position = VEC2(HANDS_X, WORLD_HEIGHT * 0.45f)};
 
     game.distance = 0;
@@ -194,12 +194,12 @@ static void startRun(GameState state)
 
 // ---------------------------------------------------------------- Update systems
 
-static void gameSystemStart()
+static void gameSystemStart(void)
 {
     startRun(STATE_READY);
 }
 
-static void gameSystemUpdate()
+static void gameSystemUpdate(void)
 {
     // Scale the world to fit the window
     Camera2D *camera = prayGetCamera();
@@ -219,22 +219,22 @@ static void gameSystemUpdate()
     }
 }
 
-static void handsSystemInit()
+static void handsSystemInit(void)
 {
     handsEntity = prayEntityNew(type(Transform2D), type(Hands));
     addToWorld(handsEntity);
 }
 
-static void handsSystemDestroy()
+static void handsSystemDestroy(void)
 {
     prayEntityDestroy(handsEntity);
-    handsEntity = nullptr;
+    handsEntity = NULL;
 }
 
-static void handsSystemUpdate()
+static void handsSystemUpdate(void)
 {
-    auto hands = getComponent(handsEntity, Hands);
-    auto transform = getComponent(handsEntity, Transform2D);
+    Hands *hands = getComponent(handsEntity, Hands);
+    Transform2D *transform = getComponent(handsEntity, Transform2D);
     float dt = frameTime();
 
     hands->flapTime = MAX(0, hands->flapTime - dt);
@@ -271,7 +271,7 @@ static void handsSystemUpdate()
     }
 }
 
-static void gatesSystemUpdate()
+static void gatesSystemUpdate(void)
 {
     if (game.state != STATE_PLAYING)
     {
@@ -290,8 +290,8 @@ static void gatesSystemUpdate()
 
     prayForEach(entity, type(Gate), type(Transform2D))
     {
-        auto gate = getComponent(entity, Gate);
-        auto transform = getComponent(entity, Transform2D);
+        Gate *gate = getComponent(entity, Gate);
+        Transform2D *transform = getComponent(entity, Transform2D);
 
         gate->phase += 1.6f * dt;
         transform->position.x -= SCROLL_SPEED * dt;
@@ -320,13 +320,13 @@ static void gatesSystemUpdate()
 
 // ---------------------------------------------------------------- Drawing
 
-static void chapelSystemRender()
+static void chapelSystemRender(void)
 {
     DrawRectangleGradientV(0, 0, (int)WORLD_WIDTH, (int)FLOOR_Y, WALL_TOP, WALL_BOTTOM);
 
     // Pointed windows, scrolling slower than the candles
     Color glass = HOURS[(game.score / CANDLES_PER_HOUR) % HOURS_COUNT].glass;
-    constexpr float spacing = 240;
+    const float spacing = 240;
     float scroll = fmodf(game.distance * 0.35f, spacing);
     for (int i = 0; i < 4; i++)
     {
@@ -344,11 +344,11 @@ static void chapelSystemRender()
     }
 }
 
-static void gatesSystemRender()
+static void gatesSystemRender(void)
 {
     prayForEach(entity, type(Gate))
     {
-        auto gate = getComponent(entity, Gate);
+        Gate *gate = getComponent(entity, Gate);
         Vector2 position = getComponent(entity, Transform2D)->position;
 
         // Cloth banner with a swallowtail end and gold trim
@@ -423,7 +423,7 @@ static Vector2 posePoint(Pose pose, float x, float y)
 // A rounded shape that changes from one radius to another along its length
 static void drawTaper(Pose pose, Vector2 from, Vector2 to, float fromRadius, float toRadius, Color color)
 {
-    constexpr int steps = 24;
+    const int steps = 24;
     for (int i = 0; i <= steps; i++)
     {
         float t = (float)i / steps;
@@ -472,9 +472,9 @@ static void drawPrayingHands(Pose pose, float flap)
     }
 }
 
-static void handsSystemRender()
+static void handsSystemRender(void)
 {
-    auto transform = getComponent(handsEntity, Transform2D);
+    Transform2D *transform = getComponent(handsEntity, Transform2D);
     float flap = getComponent(handsEntity, Hands)->flapTime / 0.25f;
 
     if (game.state == STATE_READY || game.state == STATE_PLAYING)
@@ -493,7 +493,7 @@ static void drawText(const char *text, float y, int fontSize, Color color)
     DrawText(text, (int)x, (int)y, fontSize, color);
 }
 
-static void hudSystemRender()
+static void hudSystemRender(void)
 {
     if (game.state == STATE_READY)
     {
@@ -564,21 +564,21 @@ static void initScene(SystemsContext *systems, void *params)
     prayRegisterStatsOverlay(systems, (StatsOverlayOptions){.toggleKey = KEY_F3});
 }
 
-int main()
+int main(void)
 {
     tMemInit();
-    srand((unsigned)time(nullptr));
+    srand((unsigned)time(NULL));
 
     SetConfigFlags(FLAG_MSAA_4X_HINT); // Smooth edges
     prayEngineInitWithSize("Flappy Prayer", (int)WORLD_WIDTH, (int)WORLD_HEIGHT);
     SetTargetFPS(TARGET_FPS);
 
     prayRegisterDefaultComponents();
-    registerComponent(Hands, nullptr, nullptr);
-    registerComponent(Gate, nullptr, nullptr);
+    registerComponent(Hands, NULL, NULL);
+    registerComponent(Gate, NULL, NULL);
 
     Scene *scene = praySceneNew("Chapel", (SceneCallbacks){.init = initScene});
-    prayEngineLoadScene(scene, nullptr);
+    prayEngineLoadScene(scene, NULL);
     prayEngineRun();
 
     praySceneFree(scene);

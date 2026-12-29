@@ -18,7 +18,7 @@ static int stepsDuring(float seconds, float frameSeconds)
     return steps;
 }
 
-static void frameRateTest()
+static void frameRateTest(void)
 {
     const float frameRates[] = {30, 60, 144, 1000};
     for (int i = 0; i < 4; i++)
@@ -29,7 +29,7 @@ static void frameRateTest()
     }
 }
 
-static void stepProgressTest()
+static void stepProgressTest(void)
 {
     prayTimeStart(100);
     CU_ASSERT_DOUBLE_EQUAL(prayTimeFixedDelta(), 0.01, 0.00001);
@@ -40,7 +40,7 @@ static void stepProgressTest()
     CU_ASSERT_DOUBLE_EQUAL(prayTimeStepProgress(), 0.2, 0.001);
 }
 
-static void timeScaleTest()
+static void timeScaleTest(void)
 {
     prayTimeStart(120);
     prayTimeSetScale(0.25f);
@@ -55,16 +55,16 @@ static void timeScaleTest()
     CU_ASSERT_EQUAL(prayTimeGetScale(), 1);
 }
 
-static void slowFrameTest()
+static void slowFrameTest(void)
 {
     prayTimeStart(120);
     CU_ASSERT_TRUE(prayTimeAdvance(5) <= 12);
     CU_ASSERT_TRUE(prayTimeAdvance(1.0f / 120) <= 2);
 }
 
-static void sceneFixedRateTest()
+static void sceneFixedRateTest(void)
 {
-    Scene *scene = praySceneNew("Scene", (SceneCallbacks){});
+    Scene *scene = praySceneNew("Scene", (SceneCallbacks){0});
     CU_ASSERT_EQUAL(scene->fixedRate, SCENE_DEFAULT_FIXED_RATE);
     praySceneSetFixedRate(scene, 120);
     CU_ASSERT_EQUAL(scene->fixedRate, 120);
@@ -73,9 +73,9 @@ static void sceneFixedRateTest()
     praySceneFree(scene);
 }
 
-void registerTimeTests()
+void registerTimeTests(void)
 {
-    CU_pSuite suite = CU_add_suite("Time Tests", nullptr, nullptr);
+    CU_pSuite suite = CU_add_suite("Time Tests", NULL, NULL);
     CU_add_test(suite, "Same Steps at Any Frame Rate", frameRateTest);
     CU_add_test(suite, "Step Progress", stepProgressTest);
     CU_add_test(suite, "Time Scale", timeScaleTest);

@@ -15,8 +15,8 @@ typedef struct
 typedef void (*EventHandlerCallback)(Event *event);
 
 void prayEventConsume(Event *event);
-rc_t prayEventsInit();
-rc_t prayEventsDestroy();
+rc_t prayEventsInit(void);
+rc_t prayEventsDestroy(void);
 rc_t prayEventsRegisterHandler(u32 eventID, EventHandlerCallback callback);
 rc_t prayEventsUnregisterHandler(u32 eventID, EventHandlerCallback callback);
 rc_t prayEventsPostEvent(Event *event);

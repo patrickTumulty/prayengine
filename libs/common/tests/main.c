@@ -5,7 +5,7 @@
 #include <CUnit/TestRun.h>
 #include <stdint.h>
 
-int main()
+int main(void)
 {
     CU_initialize_registry();
 

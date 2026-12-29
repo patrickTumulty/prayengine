@@ -49,6 +49,6 @@ typedef struct
 
 DECLARE_TYPE(WorldComponent);
 
-void registerTestComponents();
+void registerTestComponents(void);
 
 #endif // TEST_COMPONENTS_H

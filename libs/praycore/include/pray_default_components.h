@@ -15,8 +15,6 @@ typedef struct
 
 DECLARE_TYPE(Transform2D);
 
-constexpr char str[] = "Hello";
-
 struct Sprite2D;
 
 typedef void (*PreShaderCallback)(Entity *entity, struct Sprite2D *sprite2D);
@@ -64,7 +62,7 @@ DECLARE_TYPE(Shape2D);
 
 void prayRenderSprite2D(Entity *entity);
 void prayRenderShape2D(Entity *entity);
-void prayRegisterDefaultComponents();
+void prayRegisterDefaultComponents(void);
 
 #endif // P
 // RAY_COMPONENTS_H

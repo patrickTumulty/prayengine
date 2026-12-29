@@ -47,7 +47,7 @@ void commonUtilsStructMatrixAllocateTest(void)
 
     tmemfree((void *)mat);
 
-    auto stats = tMemGetStats();
+    TMemStats stats = tMemGetStats();
     CU_ASSERT_EQUAL(stats.current, 0);
 }
 
@@ -83,23 +83,23 @@ void commonUtilsMatrixAllocateTest(void)
 
     tmemfree(ptr);
 
-    auto stats = tMemGetStats();
+    TMemStats stats = tMemGetStats();
     CU_ASSERT_EQUAL(stats.current, 0);
 }
 
 void registerUtilsTests(void)
 {
-    CU_pSuite pSuite = nullptr;
+    CU_pSuite pSuite = NULL;
 
-    pSuite = CU_add_suite("Common Utils Tests", nullptr, nullptr);
-    if (nullptr == pSuite)
+    pSuite = CU_add_suite("Common Utils Tests", NULL, NULL);
+    if (NULL == pSuite)
     {
         CU_cleanup_registry();
         return;
     }
 
-    if (nullptr == CU_add_test(pSuite, "Matrix Allocate Test (int)", commonUtilsMatrixAllocateTest) ||
-        nullptr == CU_add_test(pSuite, "Matrix Allocate Test (struct)", commonUtilsStructMatrixAllocateTest))
+    if (NULL == CU_add_test(pSuite, "Matrix Allocate Test (int)", commonUtilsMatrixAllocateTest) ||
+        NULL == CU_add_test(pSuite, "Matrix Allocate Test (struct)", commonUtilsStructMatrixAllocateTest))
     {
         CU_cleanup_registry();
         return;

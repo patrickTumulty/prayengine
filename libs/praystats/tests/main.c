@@ -1,9 +1,9 @@
 #include <CUnit/Basic.h>
 #include <CUnit/CUnit.h>
 
-void registerPrayStatsTests();
+void registerPrayStatsTests(void);
 
-int main()
+int main(void)
 {
     CU_initialize_registry();
 

@@ -28,26 +28,26 @@
  * To show the results on screen, see pray_stats_overlay.h.
  */
 
-constexpr int PRAY_STATS_NAME_LENGTH = 50;     // Longer names are cut off
-constexpr int PRAY_STATS_MAX_SECTIONS = 128;   // Any more are ignored
-constexpr int PRAY_STATS_MAX_VALUES = 64;      // Any more are ignored
-constexpr float PRAY_STATS_DEFAULT_WINDOW = 5; // Seconds
-constexpr int PRAY_STATS_MAX_WINDOW = 30;      // Seconds. Shorter at more than 1000 frames per second
-constexpr int PRAY_STATS_NONE = -1;
+#define PRAY_STATS_NAME_LENGTH 50      // Longer names are cut off
+#define PRAY_STATS_MAX_SECTIONS 128    // Any more are ignored
+#define PRAY_STATS_MAX_VALUES 64       // Any more are ignored
+#define PRAY_STATS_DEFAULT_WINDOW 5.0f // Seconds
+#define PRAY_STATS_MAX_WINDOW 30       // Seconds. Shorter at more than 1000 frames per second
+#define PRAY_STATS_NONE (-1)
 
 void prayStatsBegin(const char *name);
 void prayStatsBeginGpu(const char *name); // Needs the same prayStatsEnd
-void prayStatsEnd();
+void prayStatsEnd(void);
 void prayStatsAdd(const char *name, double amount);
 void prayStatsSet(const char *name, double value);
 
 // Takes effect at the start of the next frame. Turning it off forgets the results.
 void prayStatsSetEnabled(bool isEnabled);
-bool prayStatsIsEnabled();
+bool prayStatsIsEnabled(void);
 
 // How far back the history goes. Earlier frames are kept, so making it longer shows them right away.
 void prayStatsSetWindow(float seconds);
-float prayStatsGetWindow();
+float prayStatsGetWindow(void);
 
 /*
  * Results. They are updated about every half second, so that they can be read
@@ -85,7 +85,7 @@ typedef struct
     double highest;
 } PrayStatsValue;
 
-PrayStatsFrame prayStatsGetFrame();
+PrayStatsFrame prayStatsGetFrame(void);
 
 // The slowest frame in a part of the window. A frame that is longer than that is in all of the parts that it covers.
 typedef struct
@@ -109,9 +109,9 @@ int prayStatsGetValues(PrayStatsValue values[PRAY_STATS_MAX_VALUES]);
  * around each frame.
  */
 
-void prayStatsFrameBegin();
-void prayStatsFrameEnd();
-bool prayStatsIsCollecting(); // Whether this frame is measured
+void prayStatsFrameBegin(void);
+void prayStatsFrameEnd(void);
+bool prayStatsIsCollecting(void); // Whether this frame is measured
 
 /*
  * Measures the GPU for prayStatsBeginGpu. What begin returns is passed to end.

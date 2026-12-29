@@ -18,18 +18,18 @@ typedef struct
     u8 data[];
 } MemBlockHeader;
 
-static constexpr u32 MEM_BLOCK_MAGIC = 0xDEADCAFE;
+static const u32 MEM_BLOCK_MAGIC = 0xDEADCAFE;
 
 #define NULL_ARENA_BLOCK                                                                                               \
     (ArenaBlock)                                                                                                       \
     {                                                                                                                  \
-        .ptr = nullptr, .size = 0                                                                                      \
+        .ptr = NULL, .size = 0                                                                                         \
     }
 
 void mArenaNew(Arena *arena, u64 size)
 {
     arena->data = tmemcalloc(1, sizeof(size));
-    if (arena == nullptr)
+    if (arena == NULL)
     {
         return;
     }

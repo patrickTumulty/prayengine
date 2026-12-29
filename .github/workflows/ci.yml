@@ -61,7 +61,7 @@ jobs:
         if: failure()
         run: cat build/Testing/Temporary/MemoryChecker.*.log || true
 
-  # The engine needs C23, which MSVC doesn't support yet, so this builds with MinGW's GCC
+  # The engine needs POSIX threads and clocks, which MSVC doesn't have, so this builds with MinGW's GCC
   windows:
     name: Windows
     runs-on: windows-2022

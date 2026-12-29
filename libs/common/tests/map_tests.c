@@ -18,8 +18,8 @@ typedef struct
     int id;
 } TestStruct;
 
-static TestStruct testStructs[100] = {};
-static u32 testStructsHashes[100] = {};
+static TestStruct testStructs[100] = {0};
+static u32 testStructsHashes[100] = {0};
 
 static int setup(void)
 {
@@ -90,7 +90,7 @@ void pmapAddingRemoveingElement(void)
     rc = pmapFree(&pmap);
     CU_ASSERT_EQUAL(rc, RC_OK);
 
-    auto stats = tMemGetStats();
+    TMemStats stats = tMemGetStats();
     CU_ASSERT_EQUAL(stats.current, 0);
 }
 
@@ -130,7 +130,7 @@ void pmapAddingRemoveingDuplicateElement(void)
     rc = pmapFree(&pmap);
     CU_ASSERT_EQUAL(rc, RC_OK);
 
-    auto stats = tMemGetStats();
+    TMemStats stats = tMemGetStats();
     CU_ASSERT_EQUAL(stats.current, 0);
 }
 
@@ -163,11 +163,11 @@ void pmapResizeTest(void)
     rc = pmapFree(&pmap);
     CU_ASSERT_EQUAL(rc, RC_OK);
 
-    auto stats = tMemGetStats();
+    TMemStats stats = tMemGetStats();
     CU_ASSERT_EQUAL(stats.current, 0);
 }
 
-u64 getTimestampNanos()
+u64 getTimestampNanos(void)
 {
     struct timespec ts;
     clock_gettime(CLOCK_MONOTONIC, &ts);
@@ -176,15 +176,15 @@ u64 getTimestampNanos()
 
 void pmapPerformanceTest(void)
 {
-    PMap pmap = {};
+    PMap pmap = {0};
     rc_t rc = pmapNew(&pmap);
     CU_ASSERT_EQUAL(rc, RC_OK);
     CU_ASSERT_EQUAL(pmap.size, 0);
 
-    array_list_ptr_t plist = nullptr;
+    array_list_ptr_t plist = NULL;
     rc = array_list_init_ptr(&plist, 100);
 
-    srand(time(nullptr));
+    srand(time(NULL));
 
     u32 queryList[100] = {0};
     for (int i = 0; i < 100; i++)
@@ -215,7 +215,7 @@ void pmapPerformanceTest(void)
     for (int i = 0; i < 100; i++)
     {
         TestStruct *target = &testStructs[queryList[i]];
-        TestStruct *s = nullptr;
+        TestStruct *s = NULL;
         for (int j = 0; j < array_list_get_length(plist); j++)
         {
             s = array_list_get_ptr(plist, j);
@@ -235,7 +235,7 @@ void pmapPerformanceTest(void)
     array_list_free(plist);
     pmapFree(&pmap);
 
-    auto stats = tMemGetStats();
+    TMemStats stats = tMemGetStats();
     CU_ASSERT_EQUAL(stats.current, 0);
 }
 
@@ -283,7 +283,7 @@ void pmapGetKeysTest(void)
     rc = pmapFree(&pmap);
     CU_ASSERT_EQUAL(rc, RC_OK);
 
-    auto stats = tMemGetStats();
+    TMemStats stats = tMemGetStats();
     CU_ASSERT_EQUAL(stats.current, 0);
 }
 

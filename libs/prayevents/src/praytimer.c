@@ -24,7 +24,7 @@ typedef struct
     u64 nextSequence;
 } TimerContextInternal;
 
-static u64 currentTimeMS()
+static u64 currentTimeMS(void)
 {
     struct timespec now;
     clock_gettime(CLOCK_MONOTONIC, &now); // Unlike the wall clock, never jumps
@@ -34,12 +34,12 @@ static u64 currentTimeMS()
 rc_t prayTimerContextInit(TimerContext *context)
 {
     TimerContextInternal *internal = tmemcalloc(1, sizeof(TimerContextInternal));
-    if (internal == nullptr)
+    if (internal == NULL)
     {
         return RC_MEM_ALLOC_ERROR;
     }
 
-    internal->timerEvents = (llist_t){};
+    internal->timerEvents = (llist_t){0};
     rc_t rc = memoryBlockManagerInit(&internal->timerEventManager, sizeof(TimerEvent), 3);
     if (rc != RC_OK)
     {
@@ -75,15 +75,15 @@ rc_t prayTimerContextDestroy(TimerContext *context)
     }
 
     tmemfree(internal);
-    context->internal = nullptr;
+    context->internal = NULL;
 
     return RC_OK;
 }
 
 static TimerEvent *findNextDueEvent(TimerContextInternal *internal, u64 nowMS, u64 firstNewSequence)
 {
-    TimerEvent *next = nullptr;
-    lnode_t *node = nullptr;
+    TimerEvent *next = NULL;
+    lnode_t *node = NULL;
     LLIST_FOR_EACH(&internal->timerEvents, node)
     {
         TimerEvent *event = LLIST_GET_ENTRY(node, TimerEvent);
@@ -91,7 +91,7 @@ static TimerEvent *findNextDueEvent(TimerContextInternal *internal, u64 nowMS, u
         {
             continue;
         }
-        if (next == nullptr || event->dueTimeMS < next->dueTimeMS)
+        if (next == NULL || event->dueTimeMS < next->dueTimeMS)
         {
             next = event;
         }
@@ -122,8 +122,8 @@ rc_t prayTimerTick(TimerContext *context)
     u64 firstNewSequence = internal->nextSequence;
 
     // Search again after every callback, since callbacks can change the list
-    TimerEvent *event = nullptr;
-    while ((event = findNextDueEvent(internal, nowMS, firstNewSequence)) != nullptr)
+    TimerEvent *event = NULL;
+    while ((event = findNextDueEvent(internal, nowMS, firstNewSequence)) != NULL)
     {
         TimerCallback callback = event->callback;
         void *data = event->data;
@@ -146,14 +146,14 @@ rc_t prayTimerTick(TimerContext *context)
  */
 rc_t prayTimerDelayCallback(TimerContext *context, int delayMS, TimerCallback callback, void *data)
 {
-    if (delayMS < 0 || callback == nullptr)
+    if (delayMS < 0 || callback == NULL)
     {
         return RC_BAD_INPUT_ARG;
     }
 
     TimerContextInternal *internal = context->internal;
     TimerEvent *event = memoryBlockManagerGetPtr(&internal->timerEventManager);
-    if (event == nullptr)
+    if (event == NULL)
     {
         return RC_MEM_ALLOC_ERROR;
     }

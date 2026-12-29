@@ -27,7 +27,7 @@ typedef struct
 
 void praySystemNoop(void);
 
-SystemsContext *praySystemsContextNew();
+SystemsContext *praySystemsContextNew(void);
 void praySystemsContextInit(SystemsContext *context);
 void praySystemsContextDestroy(SystemsContext *context);
 void praySystemsContextClear(SystemsContext *context);
