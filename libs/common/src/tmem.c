@@ -18,13 +18,13 @@ typedef struct
     uint64_t ptr;
 } TMemMeta;
 
-void tMemInit()
+void tMemInit(void)
 {
     memset(&stats, 0, sizeof(TMemStats));
-    pthread_mutex_init(&lock, nullptr);
+    pthread_mutex_init(&lock, NULL);
 }
 
-void tMemPrintStats()
+void tMemPrintStats(void)
 {
     TMemStats current = stats;
     printf("tmem stats:\n");
@@ -35,12 +35,12 @@ void tMemPrintStats()
     printf("\tfrees   : %" PRIu64 "\n", current.frees);
 }
 
-void tMemDestroy()
+void tMemDestroy(void)
 {
     pthread_mutex_destroy(&lock);
 }
 
-TMemStats tMemGetStats()
+TMemStats tMemGetStats(void)
 {
     return stats;
 }
@@ -87,7 +87,7 @@ void *tMemMalloc(uint64_t size)
 
 void tMemFree(void *ptr)
 {
-    if (ptr == nullptr)
+    if (ptr == NULL)
     {
         return;
     }

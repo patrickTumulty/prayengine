@@ -7,9 +7,9 @@ DEFINE_TYPE(Transform2D);
 DEFINE_TYPE(Sprite2D);
 DEFINE_TYPE(Shape2D);
 
-void prayRegisterDefaultComponents()
+void prayRegisterDefaultComponents(void)
 {
-    registerComponent(Transform2D, nullptr, nullptr);
-    registerComponent(Sprite2D, nullptr, nullptr);
-    registerComponent(Shape2D, nullptr, nullptr);
+    registerComponent(Transform2D, NULL, NULL);
+    registerComponent(Sprite2D, NULL, NULL);
+    registerComponent(Shape2D, NULL, NULL);
 }

@@ -8,10 +8,10 @@
 #include <string.h>
 #include <time.h>
 
-constexpr int MAX_DEPTH = 32;
-constexpr int SUMMARY_MS = 500;
-constexpr int MAX_SUMMARIES = PRAY_STATS_MAX_WINDOW * 1000 / SUMMARY_MS;
-constexpr int MAX_FRAMES = 32768;
+#define MAX_DEPTH 32
+#define SUMMARY_MS 500
+#define MAX_SUMMARIES (PRAY_STATS_MAX_WINDOW * 1000 / SUMMARY_MS)
+#define MAX_FRAMES 32768
 
 typedef struct
 {
@@ -100,11 +100,11 @@ typedef struct
 
 static bool isEnabled = false;
 static float windowSeconds = PRAY_STATS_DEFAULT_WINDOW;
-static PrayStatsGpuTimer gpuTimer = {};
+static PrayStatsGpuTimer gpuTimer = {0};
 static Stats stats = {.firstSection = PRAY_STATS_NONE};
 static Frame frameHistory[MAX_FRAMES]; // Not in stats, which is copied to reset it
 
-static double nowMs()
+static double nowMs(void)
 {
     struct timespec now;
     clock_gettime(CLOCK_MONOTONIC, &now);
@@ -125,23 +125,23 @@ void prayStatsSetEnabled(bool enabled)
     isEnabled = enabled;
 }
 
-bool prayStatsIsEnabled()
+bool prayStatsIsEnabled(void)
 {
     return isEnabled;
 }
 
 void prayStatsSetWindow(float seconds)
 {
-    constexpr float SHORTEST = (float)SUMMARY_MS / 1000;
+    const float SHORTEST = (float)SUMMARY_MS / 1000;
     windowSeconds = MIN(MAX(seconds, SHORTEST), PRAY_STATS_MAX_WINDOW);
 }
 
-float prayStatsGetWindow()
+float prayStatsGetWindow(void)
 {
     return windowSeconds;
 }
 
-bool prayStatsIsCollecting()
+bool prayStatsIsCollecting(void)
 {
     return stats.isCollecting;
 }
@@ -200,7 +200,7 @@ static void beginSection(const char *name, bool isDrawing)
     int section = isParentIgnored ? PRAY_STATS_NONE : findOrAddSection(parent, name);
     OpenSection *open = &stats.open[depth];
     *open = (OpenSection){.section = section};
-    if (isDrawing && section != PRAY_STATS_NONE && gpuTimer.begin != nullptr)
+    if (isDrawing && section != PRAY_STATS_NONE && gpuTimer.begin != NULL)
     {
         open->hasGpuTiming = true;
         open->gpuTiming = gpuTimer.begin(section);
@@ -219,7 +219,7 @@ void prayStatsBeginGpu(const char *name)
     beginSection(name, true);
 }
 
-void prayStatsEnd()
+void prayStatsEnd(void)
 {
     if (!stats.isCollecting)
     {
@@ -236,7 +236,7 @@ void prayStatsEnd()
         return;
     }
     const OpenSection *open = &stats.open[depth];
-    if (open->hasGpuTiming && gpuTimer.end != nullptr)
+    if (open->hasGpuTiming && gpuTimer.end != NULL)
     {
         // Before reading the clock, because it submits the drawing that raylib has collected
         gpuTimer.end(open->gpuTiming);
@@ -275,10 +275,10 @@ static Value *findOrAddValue(const char *name)
     if (stats.valueCount == PRAY_STATS_MAX_VALUES)
     {
         warnOnce("Too many values, ignoring", name);
-        return nullptr;
+        return NULL;
     }
     Value *value = &stats.values[stats.valueCount++];
-    *value = (Value){};
+    *value = (Value){0};
     snprintf(value->name, sizeof(value->name), "%s", name);
     for (int i = 0; i < MAX_SUMMARIES; i++)
     {
@@ -294,7 +294,7 @@ static void recordValue(const char *name, double number, bool isCounter)
         return;
     }
     Value *value = findOrAddValue(name);
-    if (value == nullptr)
+    if (value == NULL)
     {
         return;
     }
@@ -315,7 +315,7 @@ void prayStatsSet(const char *name, double value)
 
 // ---------------------------------------------------------------- Frames
 
-static double presentMsOfFrame()
+static double presentMsOfFrame(void)
 {
     for (int i = stats.firstSection; i != PRAY_STATS_NONE; i = stats.sections[i].nextSibling)
     {
@@ -327,7 +327,7 @@ static double presentMsOfFrame()
     return 0;
 }
 
-static void finishFrameOfSections()
+static void finishFrameOfSections(void)
 {
     for (int i = 0; i < stats.sectionCount; i++)
     {
@@ -340,7 +340,7 @@ static void finishFrameOfSections()
     }
 }
 
-static void finishFrameOfValues()
+static void finishFrameOfValues(void)
 {
     for (int i = 0; i < stats.valueCount; i++)
     {
@@ -356,7 +356,7 @@ static void finishFrameOfValues()
 }
 
 // How many of the last summaries are in the window, including the one being made
-static int summariesInWindow()
+static int summariesInWindow(void)
 {
     return MIN((int)ceil(windowSeconds * 1000 / SUMMARY_MS), stats.summaryCount + 1);
 }
@@ -386,7 +386,7 @@ static double highestInWindow(const Value *value)
     return highest;
 }
 
-static void summarizeSections()
+static void summarizeSections(void)
 {
     for (int i = 0; i < stats.sectionCount; i++)
     {
@@ -409,7 +409,7 @@ static void summarizeSections()
     }
 }
 
-static void summarizeValues()
+static void summarizeValues(void)
 {
     for (int i = 0; i < stats.valueCount; i++)
     {
@@ -445,7 +445,7 @@ static int compareFloats(const void *a, const void *b)
     return (first > second) - (first < second);
 }
 
-static void summarizeFrames()
+static void summarizeFrames(void)
 {
     static float sorted[MAX_FRAMES];
     double windowStartMs = frameOfAge(0)->endMs - (windowSeconds * 1000);
@@ -470,7 +470,7 @@ static void summarizeFrames()
     };
 }
 
-void prayStatsFrameBegin()
+void prayStatsFrameBegin(void)
 {
     if (stats.isCollecting != isEnabled)
     {
@@ -483,7 +483,7 @@ void prayStatsFrameBegin()
     stats.frameStartMs = nowMs();
 }
 
-void prayStatsFrameEnd()
+void prayStatsFrameEnd(void)
 {
     if (!stats.isCollecting)
     {
@@ -524,7 +524,7 @@ void prayStatsFrameEnd()
 
 // ---------------------------------------------------------------- Results
 
-PrayStatsFrame prayStatsGetFrame()
+PrayStatsFrame prayStatsGetFrame(void)
 {
     return stats.summary;
 }

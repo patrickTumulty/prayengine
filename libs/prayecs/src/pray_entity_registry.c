@@ -4,33 +4,33 @@
 #include "greedy_array_list.h"
 #include "pray_entity.h"
 
-static array_list_ptr_t entityList = nullptr;        // Unused slots are nullptr
-static array_list_i32_t freeSlots = nullptr;         // Indices of the unused slots in entityList
-static array_list_ptr_t destroyedEntities = nullptr; // Waiting to be freed by prayEntityFreeDestroyed
+static array_list_ptr_t entityList = NULL;        // Unused slots are NULL
+static array_list_i32_t freeSlots = NULL;         // Indices of the unused slots in entityList
+static array_list_ptr_t destroyedEntities = NULL; // Waiting to be freed by prayEntityFreeDestroyed
 static u64 registrationCount = 0;
 
-void prayEntityRegistryInit()
+void prayEntityRegistryInit(void)
 {
     array_list_init_greedy_ptr(&entityList, 0);
     array_list_init_greedy_i32(&freeSlots, 0);
     array_list_init_greedy_ptr(&destroyedEntities, 0);
 }
 
-void prayEntityRegistryDestroy()
+void prayEntityRegistryDestroy(void)
 {
     prayEntityDestroyAll();
     prayEntityFreeDestroyed();
     array_list_free(entityList);
     array_list_free(freeSlots);
     array_list_free(destroyedEntities);
-    entityList = nullptr;
-    freeSlots = nullptr;
-    destroyedEntities = nullptr;
+    entityList = NULL;
+    freeSlots = NULL;
+    destroyedEntities = NULL;
 }
 
 rc_t prayEntityRegister(Entity *entity)
 {
-    if (entity == nullptr || entity->isDestroyed || entity->registryIndex != ENTITY_NOT_REGISTERED)
+    if (entity == NULL || entity->isDestroyed || entity->registryIndex != ENTITY_NOT_REGISTERED)
     {
         return RC_BAD_INPUT_ARG;
     }
@@ -59,14 +59,14 @@ rc_t prayEntityRegister(Entity *entity)
 
 rc_t prayEntityUnregister(Entity *entity)
 {
-    if (entity == nullptr || entity->registryIndex == ENTITY_NOT_REGISTERED)
+    if (entity == NULL || entity->registryIndex == ENTITY_NOT_REGISTERED)
     {
         return RC_NOT_FOUND;
     }
 
     rc_t rc = array_list_append_i32(freeSlots, entity->registryIndex);
     RETURN_IF_ERROR(rc);
-    array_list_set_ptr(entityList, entity->registryIndex, nullptr);
+    array_list_set_ptr(entityList, entity->registryIndex, NULL);
     entity->registryIndex = ENTITY_NOT_REGISTERED;
     return RC_OK;
 }
@@ -77,12 +77,12 @@ rc_t prayEntityUnregister(Entity *entity)
  *
  * @param[[in]] entity entity, registered or not
  * @return RC_OK if successful
- *         RC_BAD_INPUT_ARG if the entity is nullptr
+ *         RC_BAD_INPUT_ARG if the entity is NULL
  *         RC_ALREADY_DONE if the entity was already destroyed this frame
  */
 rc_t prayEntityDestroy(Entity *entity)
 {
-    if (entity == nullptr)
+    if (entity == NULL)
     {
         return RC_BAD_INPUT_ARG;
     }
@@ -102,12 +102,12 @@ rc_t prayEntityDestroy(Entity *entity)
     return RC_OK;
 }
 
-void prayEntityDestroyAll()
+void prayEntityDestroyAll(void)
 {
     for (i32 i = 0; i < array_list_get_length(entityList); i++)
     {
         Entity *entity = array_list_get_ptr(entityList, i);
-        if (entity != nullptr)
+        if (entity != NULL)
         {
             prayEntityDestroy(entity);
         }
@@ -116,9 +116,9 @@ void prayEntityDestroyAll()
 
 EntityHandle prayEntityGetHandle(const Entity *entity)
 {
-    if (entity == nullptr || entity->registryIndex == ENTITY_NOT_REGISTERED)
+    if (entity == NULL || entity->registryIndex == ENTITY_NOT_REGISTERED)
     {
-        return (EntityHandle){};
+        return (EntityHandle){0};
     }
     return (EntityHandle){entity->registryIndex, entity->registrationNumber};
 }
@@ -127,18 +127,18 @@ Entity *prayEntityFromHandle(EntityHandle handle)
 {
     if (handle.registrationNumber == 0 || handle.registryIndex >= array_list_get_length(entityList))
     {
-        return nullptr;
+        return NULL;
     }
     // Another entity may be in the slot by now
     Entity *entity = array_list_get_ptr(entityList, handle.registryIndex);
-    return entity != nullptr && entity->registrationNumber == handle.registrationNumber ? entity : nullptr;
+    return entity != NULL && entity->registrationNumber == handle.registrationNumber ? entity : NULL;
 }
 
 /**
  * @brief Free the entities passed to prayEntityDestroy. The engine calls this at
  * the end of every frame.
  */
-void prayEntityFreeDestroyed()
+void prayEntityFreeDestroyed(void)
 {
     // Read the length every time: component deinitializers can destroy more entities
     for (i32 i = 0; i < array_list_get_length(destroyedEntities); i++)
@@ -148,7 +148,7 @@ void prayEntityFreeDestroyed()
     array_list_clear(destroyedEntities);
 }
 
-i32 prayEntityCount()
+i32 prayEntityCount(void)
 {
     return array_list_get_length(entityList) - array_list_get_length(freeSlots);
 }
@@ -163,10 +163,10 @@ Entity *prayEntityLookupTypes(const type_t *const *types, u32 typesCount)
             return entity;
         }
     }
-    return nullptr;
+    return NULL;
 }
 
-EntityIterator prayEntityIteratorNew()
+EntityIterator prayEntityIteratorNew(void)
 {
     return (EntityIterator){.registrationsAtStart = registrationCount};
 }
@@ -178,7 +178,7 @@ EntityIterator prayEntityIteratorNew()
  * @param[[in,out]] iterator iterator
  * @param[[in]] types component types
  * @param[[in]] typesCount number of types
- * @return entity or nullptr if there are no more
+ * @return entity or NULL if there are no more
  */
 Entity *prayEntityIteratorNext(EntityIterator *iterator, const type_t *const *types, u32 typesCount)
 {
@@ -191,5 +191,5 @@ Entity *prayEntityIteratorNext(EntityIterator *iterator, const type_t *const *ty
             return entity;
         }
     }
-    return nullptr;
+    return NULL;
 }

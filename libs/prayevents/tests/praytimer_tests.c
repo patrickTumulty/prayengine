@@ -9,7 +9,7 @@ static TimerContext timers;
 static int calls[8];
 static int callsCount = 0;
 
-static int initTimers()
+static int initTimers(void)
 {
     callsCount = 0;
     return prayTimerContextInit(&timers) == RC_OK ? 0 : -1;
@@ -17,7 +17,7 @@ static int initTimers()
 
 static void sleepMS(int ms)
 {
-    nanosleep(&(struct timespec){.tv_nsec = ms * 1000000L}, nullptr);
+    nanosleep(&(struct timespec){.tv_nsec = ms * 1000000L}, NULL);
 }
 
 static void recordCall(void *data)
@@ -37,7 +37,7 @@ static void cancelAll(void *data)
     prayTimerCancelAll(&timers);
 }
 
-static void testCallbacksRunOnceInDueOrder()
+static void testCallbacksRunOnceInDueOrder(void)
 {
     initTimers();
     int first = 1;
@@ -59,7 +59,7 @@ static void testCallbacksRunOnceInDueOrder()
     CU_ASSERT_EQUAL(prayTimerContextDestroy(&timers), RC_OK);
 }
 
-static void testCallbackCanRepeatItself()
+static void testCallbackCanRepeatItself(void)
 {
     initTimers();
     int value = 1;
@@ -73,7 +73,7 @@ static void testCallbackCanRepeatItself()
     CU_ASSERT_EQUAL(prayTimerContextDestroy(&timers), RC_OK);
 }
 
-static void testCallbackCanCancelTimers()
+static void testCallbackCanCancelTimers(void)
 {
     initTimers();
     int value = 1;
@@ -84,17 +84,17 @@ static void testCallbackCanCancelTimers()
     CU_ASSERT_EQUAL(prayTimerContextDestroy(&timers), RC_OK);
 }
 
-static void testBadTimerInput()
+static void testBadTimerInput(void)
 {
     initTimers();
-    CU_ASSERT_EQUAL(prayTimerDelayCallback(&timers, -1, recordCall, nullptr), RC_BAD_INPUT_ARG);
-    CU_ASSERT_EQUAL(prayTimerDelayCallback(&timers, 0, nullptr, nullptr), RC_BAD_INPUT_ARG);
+    CU_ASSERT_EQUAL(prayTimerDelayCallback(&timers, -1, recordCall, NULL), RC_BAD_INPUT_ARG);
+    CU_ASSERT_EQUAL(prayTimerDelayCallback(&timers, 0, NULL, NULL), RC_BAD_INPUT_ARG);
     CU_ASSERT_EQUAL(prayTimerContextDestroy(&timers), RC_OK);
 }
 
-void registerPrayTimerTests()
+void registerPrayTimerTests(void)
 {
-    CU_pSuite suite = CU_add_suite("Pray Timer Tests", nullptr, nullptr);
+    CU_pSuite suite = CU_add_suite("Pray Timer Tests", NULL, NULL);
     CU_add_test(suite, "Callbacks Run Once In Due Order", testCallbacksRunOnceInDueOrder);
     CU_add_test(suite, "Callback Can Repeat Itself", testCallbackCanRepeatItself);
     CU_add_test(suite, "Callback Can Cancel Timers", testCallbackCanCancelTimers);

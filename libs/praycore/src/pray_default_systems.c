@@ -9,18 +9,18 @@
 
 void prayRenderShape2D(Entity *entity)
 {
-    auto shape2D = getComponent(entity, Shape2D);
-    auto transform = getComponent(entity, Transform2D);
+    Shape2D *shape2D = getComponent(entity, Shape2D);
+    Transform2D *transform = getComponent(entity, Transform2D);
 
     float rotation = 0;
     Vector2 position = VEC2_ZERO;
 
-    if (shape2D == nullptr)
+    if (shape2D == NULL)
     {
         return;
     }
 
-    if (transform != nullptr)
+    if (transform != NULL)
     {
         position = transform->position;
         rotation = transform->rotation;
@@ -31,7 +31,7 @@ void prayRenderShape2D(Entity *entity)
     case SHAPE_TYPE_CIRCLE:
         DrawCircleV(position, shape2D->circle.radius, shape2D->color);
         break;
-    case SHAPE_TYPE_RECTANGLE:
+    case SHAPE_TYPE_RECTANGLE: {
         Rectangle rec = {
             .x = position.x,
             .y = position.y,
@@ -42,22 +42,23 @@ void prayRenderShape2D(Entity *entity)
         DrawRectanglePro(rec, origin, rotation, shape2D->color);
         break;
     }
+    }
 }
 
 void prayRenderSprite2D(Entity *entity)
 {
-    auto sprite2d = getComponent(entity, Sprite2D);
-    auto transform = getComponent(entity, Transform2D);
+    Sprite2D *sprite2d = getComponent(entity, Sprite2D);
+    Transform2D *transform = getComponent(entity, Transform2D);
 
     Vector2 position = {0, 0};
     float rotationDegrees = 0;
 
-    if (sprite2d == nullptr)
+    if (sprite2d == NULL)
     {
         return;
     }
 
-    if (transform != nullptr)
+    if (transform != NULL)
     {
         position = transform->position;
         rotationDegrees = transform->rotation;
@@ -65,7 +66,7 @@ void prayRenderSprite2D(Entity *entity)
 
     Rectangle source = sprite2d->source;
 
-    if (sprite2d->shader != nullptr)
+    if (sprite2d->shader != NULL)
     {
         BeginShaderMode(*sprite2d->shader);
 
@@ -79,13 +80,13 @@ void prayRenderSprite2D(Entity *entity)
                    rotationDegrees + sprite2d->rotation,
                    WHITE);
 
-    if (sprite2d->shader != nullptr)
+    if (sprite2d->shader != NULL)
     {
         EndShaderMode();
     }
 }
 
-static void sprite2DSystemRender()
+static void sprite2DSystemRender(void)
 {
     prayForEach(entity, type(Sprite2D))
     {

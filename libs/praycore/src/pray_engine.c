@@ -25,7 +25,7 @@ typedef struct
     bool engineStopRequested;
 } PrayEngineContext;
 
-static PrayEngineContext engineContext = {};
+static PrayEngineContext engineContext = {0};
 
 void prayEngineLoadScene(Scene *scene, void *sceneParams)
 {
@@ -35,7 +35,7 @@ void prayEngineLoadScene(Scene *scene, void *sceneParams)
     engineContext.sceneParams = sceneParams;
 }
 
-static void updateEngineStats()
+static void updateEngineStats(void)
 {
     prayStatsSet("Entities", prayEntityCount());
 #ifdef TMEM_TRACK
@@ -119,7 +119,7 @@ static void runFrame(Scene *scene)
 
 static void prayEngineRunScene(Scene *scene)
 {
-    if (scene == nullptr)
+    if (scene == NULL)
     {
         return;
     }
@@ -159,7 +159,7 @@ static void prayEngineRunScene(Scene *scene)
     lfLogInfo("*** Exiting scene %s", scene->name);
 }
 
-void prayEngineRun()
+void prayEngineRun(void)
 {
     lfLogInfo("** Pray Engine Starting");
 
@@ -169,11 +169,11 @@ void prayEngineRun()
     {
         prayEngineRunScene(engineContext.currentScene);
 
-        if (engineContext.nextScene != nullptr)
+        if (engineContext.nextScene != NULL)
         {
             lfLogInfo("Changing to next scene");
             engineContext.currentScene = engineContext.nextScene;
-            engineContext.nextScene = nullptr;
+            engineContext.nextScene = NULL;
         }
     }
 
@@ -183,7 +183,7 @@ void prayEngineRun()
     lfLogInfo("** Pray Engine Stopped");
 }
 
-void prayEngineStop()
+void prayEngineStop(void)
 {
     engineContext.engineStopRequested = true;
     engineContext.engineLoopRunning = false;
@@ -211,7 +211,7 @@ void prayEngineInitWithSize(char *windowTitle, int width, int height)
     SetTargetFPS(60);
 }
 
-void prayEngineDestroy()
+void prayEngineDestroy(void)
 {
     prayEntityRegistryDestroy();
     prayComponentDestroy(); // Entities need their component deinitializers, so this goes last

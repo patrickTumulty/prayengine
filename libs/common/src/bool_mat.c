@@ -11,9 +11,9 @@ BoolMat *boolMatNew(uint32_t rows, uint32_t cols, bool initial, bool outOfBounds
 {
     u32 bytesPerRow = (u32)ceil((double)cols / 8);
     u8 *data = tmemcalloc(1, sizeof(BoolMat) + (rows * sizeof(u8 *)) + (rows * bytesPerRow));
-    if (data == nullptr)
+    if (data == NULL)
     {
-        return nullptr;
+        return NULL;
     }
 
     BoolMat *boolMat = (BoolMat *)data;
@@ -35,7 +35,7 @@ BoolMat *boolMatNew(uint32_t rows, uint32_t cols, bool initial, bool outOfBounds
 BoolMat *boolMatFree(BoolMat *boolMat)
 {
     tmemfree(boolMat);
-    return nullptr;
+    return NULL;
 }
 
 BoolMat *boolMatNewCopy(const BoolMat *boolMat)
@@ -43,9 +43,9 @@ BoolMat *boolMatNewCopy(const BoolMat *boolMat)
     u32 bytesPerRow = (u32)ceil((double)boolMat->cols / 8);
     size_t size = sizeof(BoolMat) + (boolMat->rows * sizeof(u8 *)) + (boolMat->rows * bytesPerRow);
     uint8_t *data = tmemcalloc(1, size);
-    if (data == nullptr)
+    if (data == NULL)
     {
-        return nullptr;
+        return NULL;
     }
     memcpy(data, (uint8_t *)boolMat, size);
     return (BoolMat *)data;

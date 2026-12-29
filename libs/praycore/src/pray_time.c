@@ -20,7 +20,7 @@ void prayTimeStart(int stepsPerSecond)
 int prayTimeAdvance(float frameSeconds)
 {
     // Or a slow frame would need so many steps that the next one is slow too
-    constexpr float LONGEST_FRAME = 0.1f;
+    const float LONGEST_FRAME = 0.1f;
     gameTime.delta = MIN(frameSeconds, LONGEST_FRAME) * gameTime.scale;
     gameTime.unsimulated += gameTime.delta;
     int steps = 0;
@@ -32,17 +32,17 @@ int prayTimeAdvance(float frameSeconds)
     return steps;
 }
 
-float prayTimeDelta()
+float prayTimeDelta(void)
 {
     return gameTime.delta;
 }
 
-float prayTimeFixedDelta()
+float prayTimeFixedDelta(void)
 {
     return gameTime.fixedDelta;
 }
 
-float prayTimeStepProgress()
+float prayTimeStepProgress(void)
 {
     return gameTime.unsimulated / gameTime.fixedDelta;
 }
@@ -52,7 +52,7 @@ void prayTimeSetScale(float scale)
     gameTime.scale = MAX(scale, 0);
 }
 
-float prayTimeGetScale()
+float prayTimeGetScale(void)
 {
     return gameTime.scale;
 }

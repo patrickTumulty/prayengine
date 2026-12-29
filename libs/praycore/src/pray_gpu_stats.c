@@ -8,10 +8,10 @@
 #include "praystats.h"
 #include "rlgl.h"
 
-constexpr int MAX_TIMINGS = 128; // In a frame. Any more are ignored
+#define MAX_TIMINGS 128 // In a frame. Any more are ignored
 // How long the GPU has to finish a frame. Waiting for it would slow down what is being measured.
-constexpr int FRAMES_IN_FLIGHT = 4;
-constexpr int NO_TIMING = -1;
+#define FRAMES_IN_FLIGHT 4
+#define NO_TIMING (-1)
 
 typedef struct
 {
@@ -39,7 +39,7 @@ typedef struct
     PFNGLDRAWELEMENTSINSTANCEDPROC drawElementsInstanced;
 } GpuStats;
 
-static GpuStats gpu = {};
+static GpuStats gpu = {0};
 
 // ---------------------------------------------------------------- Counting
 
@@ -85,7 +85,7 @@ countDrawElementsInstanced(GLenum mode, GLsizei count, GLenum type, const void *
     gpu.drawElementsInstanced(mode, count, type, indices, instances);
 }
 
-static void replaceDrawFunctions()
+static void replaceDrawFunctions(void)
 {
     if (gpu.isReplaced)
     {
@@ -102,7 +102,7 @@ static void replaceDrawFunctions()
     glad_glDrawElementsInstanced = countDrawElementsInstanced;
 }
 
-static void restoreDrawFunctions()
+static void restoreDrawFunctions(void)
 {
     if (!gpu.isReplaced)
     {
@@ -115,13 +115,13 @@ static void restoreDrawFunctions()
     glad_glDrawElementsInstanced = gpu.drawElementsInstanced;
 }
 
-void prayGpuStatsPauseCounting()
+void prayGpuStatsPauseCounting(void)
 {
     rlDrawRenderBatchActive();
     gpu.isCounting = false;
 }
 
-void prayGpuStatsResumeCounting()
+void prayGpuStatsResumeCounting(void)
 {
     rlDrawRenderBatchActive();
     gpu.isCounting = true;
@@ -189,11 +189,11 @@ static void readTimings(const FrameTimings *frame)
 
 // ---------------------------------------------------------------- Engine
 
-void prayGpuStatsInit()
+void prayGpuStatsInit(void)
 {
-    gpu = (GpuStats){};
+    gpu = (GpuStats){0};
     GLint timestampBits = 0;
-    if (glad_glQueryCounter != nullptr && glad_glGetQueryObjectui64v != nullptr)
+    if (glad_glQueryCounter != NULL && glad_glGetQueryObjectui64v != NULL)
     {
         glGetQueryiv(GL_TIMESTAMP, GL_QUERY_COUNTER_BITS, &timestampBits);
     }
@@ -208,10 +208,10 @@ void prayGpuStatsInit()
     }
 }
 
-void prayGpuStatsDestroy()
+void prayGpuStatsDestroy(void)
 {
     restoreDrawFunctions();
-    prayStatsSetGpuTimer((PrayStatsGpuTimer){});
+    prayStatsSetGpuTimer((PrayStatsGpuTimer){0});
     if (gpu.canTime)
     {
         for (int i = 0; i < FRAMES_IN_FLIGHT; i++)
@@ -219,10 +219,10 @@ void prayGpuStatsDestroy()
             glDeleteQueries(MAX_TIMINGS * 2, gpu.frames[i].queries);
         }
     }
-    gpu = (GpuStats){};
+    gpu = (GpuStats){0};
 }
 
-void prayGpuStatsFrameBegin()
+void prayGpuStatsFrameBegin(void)
 {
     if (!prayStatsIsCollecting())
     {
@@ -243,7 +243,7 @@ void prayGpuStatsFrameBegin()
     oldest->timingCount = 0;
 }
 
-void prayGpuStatsFrameEnd()
+void prayGpuStatsFrameEnd(void)
 {
     prayStatsSet("Draw calls", (double)gpu.drawCalls);
     prayStatsSet("Triangles", (double)gpu.triangles);
@@ -251,27 +251,27 @@ void prayGpuStatsFrameEnd()
 
 #else
 
-void prayGpuStatsInit()
+void prayGpuStatsInit(void)
 {
 }
 
-void prayGpuStatsDestroy()
+void prayGpuStatsDestroy(void)
 {
 }
 
-void prayGpuStatsFrameBegin()
+void prayGpuStatsFrameBegin(void)
 {
 }
 
-void prayGpuStatsFrameEnd()
+void prayGpuStatsFrameEnd(void)
 {
 }
 
-void prayGpuStatsPauseCounting()
+void prayGpuStatsPauseCounting(void)
 {
 }
 
-void prayGpuStatsResumeCounting()
+void prayGpuStatsResumeCounting(void)
 {
 }
 

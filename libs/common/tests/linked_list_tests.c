@@ -12,7 +12,7 @@ typedef struct
 
 void verifyContents(llist_t *list, const int *numArray, int numArrayLen)
 {
-    lnode_t *node = nullptr;
+    lnode_t *node = NULL;
     int count = 0;
 
     CU_ASSERT_EQUAL(list->size, numArrayLen);
@@ -27,7 +27,7 @@ void verifyContents(llist_t *list, const int *numArray, int numArrayLen)
 
 void llistAddingElementsTest(void)
 {
-    llist_t list = {};
+    llist_t list = {0};
     llist_init(&list);
 
     const int LIST_SIZE = 10;
@@ -46,7 +46,7 @@ void llistAddingElementsTest(void)
     lnode_t *n = llist_remove(&list, &nodes[LIST_SIZE - 1].node);
     CU_ASSERT_PTR_NULL(n); // This node wasn't added, so removal returns null
 
-    lnode_t *node = nullptr;
+    lnode_t *node = NULL;
     int count = 0;
     LLIST_FOR_EACH(&list, node)
     {
@@ -82,7 +82,7 @@ void llistAddingElementsTest(void)
 
 void llistPushPopTest(void)
 {
-    llist_t list = {};
+    llist_t list = {0};
     llist_init(&list);
 
     const int LIST_SIZE = 10;
@@ -109,7 +109,7 @@ void llistPushPopTest(void)
     int expected1[] = {3, 4, 1, 2, 8};
     verifyContents(&list, expected1, 5);
 
-    lnode_t *n = nullptr;
+    lnode_t *n = NULL;
     n = llist_pop_back(&list);
     CU_ASSERT_PTR_NOT_NULL(n)
     CU_ASSERT_EQUAL(n, &nodes[8].node);
@@ -141,9 +141,9 @@ void llistPushPopTest(void)
     CU_ASSERT_EQUAL(list.size, 0);
 }
 
-void llistPopFrontTillEmpty()
+void llistPopFrontTillEmpty(void)
 {
-    llist_t list = {};
+    llist_t list = {0};
     llist_init(&list);
 
     const int LIST_SIZE = 5;
@@ -157,7 +157,7 @@ void llistPopFrontTillEmpty()
         llist_append(&list, &n->node);
     }
 
-    lnode_t *n = nullptr;
+    lnode_t *n = NULL;
     for (int i = 0; i < LIST_SIZE; i++)
     {
         n = llist_pop_front(&list);
@@ -183,9 +183,9 @@ void llistPopFrontTillEmpty()
     CU_ASSERT_EQUAL(list.size, 0);
 }
 
-void llistPopBackTillEmpty()
+void llistPopBackTillEmpty(void)
 {
-    llist_t list = {};
+    llist_t list = {0};
     llist_init(&list);
 
     const int LIST_SIZE = 5;
@@ -199,7 +199,7 @@ void llistPopBackTillEmpty()
         llist_append(&list, &n->node);
     }
 
-    lnode_t *n = nullptr;
+    lnode_t *n = NULL;
     for (int i = 0; i < LIST_SIZE; i++)
     {
         n = llist_pop_back(&list);
@@ -217,11 +217,11 @@ void llistPopBackTillEmpty()
     CU_ASSERT_EQUAL(list.size, 0);
 }
 
-void llistTransferBetweeenQueues()
+void llistTransferBetweeenQueues(void)
 {
-    llist_t inList = {};
+    llist_t inList = {0};
     llist_init(&inList);
-    llist_t outList = {};
+    llist_t outList = {0};
     llist_init(&outList);
 
     const int LIST_SIZE = 2;
@@ -253,18 +253,18 @@ void llistTransferBetweeenQueues()
     llist_append(&outList, n0);
     CU_ASSERT_EQUAL(outList.size, 1);
 
-    lnode_t *lnode = nullptr;
+    lnode_t *lnode = NULL;
     int inListCount = 0;
     int inListSize = (int)inList.size;
     int outListCount = 0;
     int outListSize = (int)outList.size;
 
-    while ((lnode = llist_pop_front(&inList)) != nullptr)
+    while ((lnode = llist_pop_front(&inList)) != NULL)
     {
         inListCount++;
     }
 
-    while ((lnode = llist_pop_front(&outList)) != nullptr)
+    while ((lnode = llist_pop_front(&outList)) != NULL)
     {
         outListCount++;
     }
@@ -275,7 +275,7 @@ void llistTransferBetweeenQueues()
 
 void registerLinkedListTests(void)
 {
-    CU_pSuite suite = CU_add_suite("Linked List Tests", nullptr, nullptr);
+    CU_pSuite suite = CU_add_suite("Linked List Tests", NULL, NULL);
     CU_add_test(suite, "Adding/Removing Elements", llistAddingElementsTest);
     CU_add_test(suite, "Push/Pop Elements", llistPushPopTest);
     CU_add_test(suite, "Pop Till Front Empty", llistPopFrontTillEmpty);

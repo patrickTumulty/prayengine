@@ -7,7 +7,7 @@
 #include <stdlib.h>
 
 /**
- * @brief remove all nullptr elements and resize the array
+ * @brief remove all NULL elements and resize the array
  *
  * @param[[in,out]] plist pointer list
  * @return RC_OK if successful
@@ -23,7 +23,7 @@ rc_t plistReduce(array_list_ptr_t plist)
     while (i < array_list_get_length(plist))
     {
         void *ptr = array_list_get_ptr(plist, i);
-        if (ptr == nullptr && i < end)
+        if (ptr == NULL && i < end)
         {
             array_list_set_ptr(plist, i, array_list_get_ptr(plist, end));
             end--;

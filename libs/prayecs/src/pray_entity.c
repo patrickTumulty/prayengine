@@ -5,13 +5,14 @@
 #include "logging_facade.h"
 #include "pray_component.h"
 #include "tmem.h"
+#include <stdalign.h>
 #include <stddef.h>
 
 static u32 entityCounter = 0;
 
 static u64 alignUp(u64 value)
 {
-    constexpr u64 alignment = alignof(max_align_t);
+    const u64 alignment = alignof(max_align_t);
     return (value + alignment - 1) / alignment * alignment;
 }
 
@@ -22,10 +23,10 @@ Entity *prayEntityNewFromTypes(const type_t *const *types, u32 typesCount)
     u64 componentsSize = 0;
     for (u32 i = 0; i < typesCount; i++)
     {
-        ComponentInitializer compInitializer = {};
+        ComponentInitializer compInitializer = {0};
         if (prayComponentGetInitializer(types[i], &compInitializer) != RC_OK)
         {
-            lfLogWarn("%s is not a registered component", types[i] == nullptr ? "nullptr" : types[i]->name);
+            lfLogWarn("%s is not a registered component", types[i] == NULL ? "NULL" : types[i]->name);
             continue;
         }
         offsetsLen = MAX(offsetsLen, types[i]->runtimeId + 1);
@@ -36,13 +37,13 @@ Entity *prayEntityNewFromTypes(const type_t *const *types, u32 typesCount)
     u64 size = offset + componentsSize;
     if (size > UINT32_MAX)
     {
-        return nullptr; // Component offsets are 32 bit
+        return NULL; // Component offsets are 32 bit
     }
 
     Entity *newEntity = tmemcalloc(1, size);
-    if (newEntity == nullptr)
+    if (newEntity == NULL)
     {
-        return nullptr;
+        return NULL;
     }
 
     newEntity->entityId = entityCounter++;
@@ -52,7 +53,7 @@ Entity *prayEntityNewFromTypes(const type_t *const *types, u32 typesCount)
     // Second pass: place and initialize each component
     for (u32 i = 0; i < typesCount; i++)
     {
-        ComponentInitializer compInitializer = {};
+        ComponentInitializer compInitializer = {0};
         if (prayComponentGetInitializer(types[i], &compInitializer) != RC_OK)
         {
             continue;
@@ -64,7 +65,7 @@ Entity *prayEntityNewFromTypes(const type_t *const *types, u32 typesCount)
         }
         newEntity->componentOffsets[runtimeID] = (u32)offset;
         newEntity->componentCount++;
-        if (compInitializer.initialize != nullptr)
+        if (compInitializer.initialize != NULL)
         {
             compInitializer.initialize((u8 *)newEntity + offset);
         }
@@ -79,7 +80,7 @@ Entity *prayEntityNewFromTypes(const type_t *const *types, u32 typesCount)
  * entities that are, or were, in the registry.
  *
  * @param[[in]] entity entity
- * @return nullptr
+ * @return NULL
  */
 Entity *prayEntityFree(Entity *entity)
 {
@@ -87,32 +88,32 @@ Entity *prayEntityFree(Entity *entity)
     {
         type_t *type = prayComponentFindByRuntimeId(id);
         void *component = prayEntityGetComponent(entity, type);
-        if (component == nullptr)
+        if (component == NULL)
         {
             continue;
         }
-        ComponentInitializer compInitializer = {};
+        ComponentInitializer compInitializer = {0};
         if (prayComponentGetInitializer(type, &compInitializer) != RC_OK)
         {
             continue;
         }
-        if (compInitializer.deinitialize != nullptr)
+        if (compInitializer.deinitialize != NULL)
         {
             compInitializer.deinitialize(component);
         }
     }
     tmemfree(entity);
-    return nullptr;
+    return NULL;
 }
 
 void *prayEntityGetComponent(Entity *entity, const type_t *type)
 {
-    if (entity == nullptr || type == nullptr || type->runtimeId >= entity->componentOffsetsLen)
+    if (entity == NULL || type == NULL || type->runtimeId >= entity->componentOffsetsLen)
     {
-        return nullptr;
+        return NULL;
     }
     u32 offset = entity->componentOffsets[type->runtimeId];
-    return offset == 0 ? nullptr : (u8 *)entity + offset;
+    return offset == 0 ? NULL : (u8 *)entity + offset;
 }
 
 /**
@@ -120,7 +121,7 @@ void *prayEntityGetComponent(Entity *entity, const type_t *type)
  */
 bool prayEntityHasTypes(const Entity *entity, const type_t *const *types, u32 typesCount)
 {
-    if (entity == nullptr)
+    if (entity == NULL)
     {
         return false;
     }
@@ -144,7 +145,7 @@ void prayEntityGetComponents(Entity *entity, ComponentRef *refMap, u32 refMapLen
     for (u32 i = 0; i < refMapLen; i++)
     {
         void *component = prayEntityGetComponent(entity, refMap[i].type);
-        if (component != nullptr)
+        if (component != NULL)
         {
             *refMap[i].ptr = component;
         }

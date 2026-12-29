@@ -10,13 +10,13 @@
  * Without them, everything else still works.
  */
 
-void prayGpuStatsInit();    // After InitWindow
-void prayGpuStatsDestroy(); // Before CloseWindow
-void prayGpuStatsFrameBegin();
-void prayGpuStatsFrameEnd();
+void prayGpuStatsInit(void);    // After InitWindow
+void prayGpuStatsDestroy(void); // Before CloseWindow
+void prayGpuStatsFrameBegin(void);
+void prayGpuStatsFrameEnd(void);
 
 // Draw calls between these aren't counted
-void prayGpuStatsPauseCounting();
-void prayGpuStatsResumeCounting();
+void prayGpuStatsPauseCounting(void);
+void prayGpuStatsResumeCounting(void);
 
 #endif // PRAY_GPU_STATS_H

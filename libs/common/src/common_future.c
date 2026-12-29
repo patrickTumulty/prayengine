@@ -3,14 +3,14 @@
 
 void futureComplete(FutureContext *future, rc_t futureRc)
 {
-    if (future == nullptr)
+    if (future == NULL)
     {
         return;
     }
 
     future->rc = futureRc;
 
-    if (future->callback != nullptr)
+    if (future->callback != NULL)
     {
         future->callback(future->data, futureRc);
     }
@@ -20,8 +20,8 @@ void futureComplete(FutureContext *future, rc_t futureRc)
 
 void futureReset(FutureContext *future)
 {
-    future->callback = nullptr;
-    future->data = nullptr;
+    future->callback = NULL;
+    future->data = NULL;
     future->rc = 0;
     future->isComplete = false;
 }

@@ -15,7 +15,7 @@ static void sceneNoOpCallback(SystemsContext *context)
 }
 
 #define SET_IF_NULL(VAR, DEFAULT)                                                                                      \
-    if ((VAR) == nullptr)                                                                                              \
+    if ((VAR) == NULL)                                                                                                 \
     {                                                                                                                  \
         (VAR) = (DEFAULT);                                                                                             \
     }

@@ -9,7 +9,7 @@
 
 void hexdump(uint8_t *buf, uint32_t bufLen)
 {
-    constexpr int cols = 16;
+    const int cols = 16;
     int rows = bufLen / cols;
     if (bufLen % 16 != 0)
         rows++;
@@ -78,9 +78,9 @@ void *allocateMatrix(int height, int width, int cellSize)
     totalBytes += height * sizeof(void *);
 
     u8 *data = tmemcalloc(1, totalBytes);
-    if (data == nullptr)
+    if (data == NULL)
     {
-        return nullptr;
+        return NULL;
     }
 
     u8 **mat = (u8 **)data;

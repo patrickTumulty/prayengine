@@ -3,6 +3,7 @@
 #define COMMON_TYPES_H
 
 #include "crox_types.h"
+#include <stddef.h>
 #include <stdint.h>
 
 typedef struct

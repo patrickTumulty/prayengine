@@ -11,12 +11,12 @@ static Camera3D camera3D = {
     .projection = CAMERA_PERSPECTIVE,
 };
 
-Camera2D *prayGetCamera()
+Camera2D *prayGetCamera(void)
 {
     return &camera;
 }
 
-Camera3D *prayGetCamera3D()
+Camera3D *prayGetCamera3D(void)
 {
     return &camera3D;
 }

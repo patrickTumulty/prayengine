@@ -13,26 +13,26 @@ static const Color GOOD_COLOR = {92, 200, 140, 255};
 static const Color SLOW_COLOR = {240, 190, 80, 255};
 static const Color BAD_COLOR = {245, 105, 90, 255};
 
-constexpr int DEFAULT_TARGET_FPS = 60;
-constexpr float DEFAULT_OPACITY = 0.65f;
-constexpr int FONT_SIZE = 10; // The size that raylib's font is drawn at
-constexpr int DEFAULT_TEXT_SIZE = 2 * FONT_SIZE;
-constexpr int LINES_IN_WINDOW = 60; // Large windows get larger text, to stay readable on dense displays
+#define DEFAULT_TARGET_FPS 60
+static const float DEFAULT_OPACITY = 0.65f;
+#define FONT_SIZE 10 // The size that raylib's font is drawn at
+#define DEFAULT_TEXT_SIZE (2 * FONT_SIZE)
+#define LINES_IN_WINDOW 60 // Large windows get larger text, to stay readable on dense displays
 
 // Everything below is in tenths of the text size
-constexpr int PADDING = 10;
-constexpr int HINT_PADDING = 5;
-constexpr int LINE_HEIGHT = 13;
-constexpr int INDENT = 10;
-constexpr int GRAPH_HEIGHT = 50;
+#define PADDING 10
+#define HINT_PADDING 5
+#define LINE_HEIGHT 13
+#define INDENT 10
+#define GRAPH_HEIGHT 50
 
-constexpr int GRAPH_BARS = 240;
+#define GRAPH_BARS 240
 
-constexpr int NO_COLUMN = 0;
+#define NO_COLUMN 0
 
 // What the window key switches between, in seconds
 static const float WINDOWS[] = {2, 5, 10, 30};
-constexpr int WINDOW_COUNT = sizeof(WINDOWS) / sizeof(WINDOWS[0]);
+#define WINDOW_COUNT ((int)(sizeof(WINDOWS) / sizeof(WINDOWS[0])))
 
 typedef struct
 {
@@ -63,7 +63,7 @@ static const Layout NARROW_LAYOUT = {
     .highestValue = 230,
 };
 
-static StatsOverlayOptions options = {};
+static StatsOverlayOptions options = {0};
 
 typedef struct
 {
@@ -114,12 +114,12 @@ static bool hasRoomForLine(const Panel *panel)
     return panel->y + scaled(panel, LINE_HEIGHT) <= panel->bottom;
 }
 
-static Color backgroundColor()
+static Color backgroundColor(void)
 {
     return Fade(PANEL_COLOR, options.opacity > 0 ? options.opacity : DEFAULT_OPACITY);
 }
 
-static float targetMs()
+static float targetMs(void)
 {
     return 1000.0f / (float)(options.targetFps > 0 ? options.targetFps : DEFAULT_TARGET_FPS);
 }
@@ -249,7 +249,7 @@ static const char *specialKeyName(KeyboardKey key)
     case KEY_KP_ENTER:
         return "Keypad Enter";
     default:
-        return nullptr;
+        return NULL;
     }
 }
 
@@ -260,13 +260,13 @@ static const char *keyName(KeyboardKey key)
         return TextFormat("F%d", key - KEY_F1 + 1);
     }
     const char *special = specialKeyName(key);
-    if (special != nullptr)
+    if (special != NULL)
     {
         return special;
     }
     // raylib only names the keys that type something, but follows the keyboard's layout
     const char *typed = GetKeyName(key);
-    if (typed == nullptr || typed[0] == '\0')
+    if (typed == NULL || typed[0] == '\0')
     {
         return TextFormat("key %d", key);
     }
@@ -274,7 +274,7 @@ static const char *keyName(KeyboardKey key)
     return TextFormat(isKeypad ? "Keypad %s" : "%s", TextToUpper(typed));
 }
 
-static const char *windowLabel()
+static const char *windowLabel(void)
 {
     const char *window = TextFormat("last %g s", prayStatsGetWindow());
     return options.windowKey == KEY_NULL ? window : TextFormat("%s (%s)", window, keyName(options.windowKey));
@@ -380,7 +380,7 @@ static bool fitsWindow(const Layout *layout, int textSize)
     return scaleToText(textSize, layout->width + (2 * PADDING)) <= GetScreenWidth();
 }
 
-static int pickTextSize()
+static int pickTextSize(void)
 {
     if (options.textSize > 0)
     {
@@ -429,7 +429,7 @@ static Panel openPanel(int lineCount)
     return panel;
 }
 
-static void drawOverlay()
+static void drawOverlay(void)
 {
     static PrayStatsSection sections[PRAY_STATS_MAX_SECTIONS];
     static PrayStatsValue values[PRAY_STATS_MAX_VALUES];
@@ -439,7 +439,7 @@ static void drawOverlay()
     {
         return; // There are no results yet
     }
-    constexpr int OTHER_LINES = 6; // The summary and the titles of the columns
+    const int OTHER_LINES = 6; // The summary and the titles of the columns
     Panel panel = openPanel(OTHER_LINES + 1 + sectionCount + valueCount);
     drawSummary(&panel, sections, sectionCount);
     drawGraph(&panel);
@@ -447,7 +447,7 @@ static void drawOverlay()
     drawValues(&panel, values, valueCount);
 }
 
-static void drawHint()
+static void drawHint(void)
 {
     int textSize = pickTextSize();
     int padding = scaleToText(textSize, HINT_PADDING);
@@ -457,7 +457,7 @@ static void drawHint()
 }
 
 // The next longer one, or the shortest one after the longest
-static float nextWindow()
+static float nextWindow(void)
 {
     for (int i = 0; i < WINDOW_COUNT; i++)
     {
@@ -469,7 +469,7 @@ static float nextWindow()
     return WINDOWS[0];
 }
 
-static void overlaySystemUpdate()
+static void overlaySystemUpdate(void)
 {
     if (options.toggleKey != KEY_NULL && IsKeyPressed(options.toggleKey))
     {
@@ -481,7 +481,7 @@ static void overlaySystemUpdate()
     }
 }
 
-static void overlaySystemRender()
+static void overlaySystemRender(void)
 {
     if (!prayStatsIsEnabled())
     {

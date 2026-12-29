@@ -14,11 +14,11 @@ typedef struct
     uint64_t frees;
 } TMemStats;
 
-void tMemPrintStats();
+void tMemPrintStats(void);
 
-void tMemInit();
-void tMemDestroy();
-TMemStats tMemGetStats();
+void tMemInit(void);
+void tMemDestroy(void);
+TMemStats tMemGetStats(void);
 void *tMemCalloc(uint64_t num, uint64_t size);
 void *tMemMalloc(uint64_t size);
 void tMemFree(void *ptr);

@@ -17,15 +17,15 @@
 
 // How long this frame is, at the speed of the game. For lateUpdate and drawing:
 // in gameUpdate it is still that of the frame before.
-float prayTimeDelta();
-float prayTimeFixedDelta();
+float prayTimeDelta(void);
+float prayTimeFixedDelta(void);
 
 // How far the game is between the last step, 0, and the next one, 1
-float prayTimeStepProgress();
+float prayTimeStepProgress(void);
 
 // 1 is normal, less is slow motion, and 0 pauses. Setting it in gameUpdate changes the same frame.
 void prayTimeSetScale(float scale);
-float prayTimeGetScale();
+float prayTimeGetScale(void);
 
 // For the engine, and for tests without a window
 void prayTimeStart(int stepsPerSecond);
