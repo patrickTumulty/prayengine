@@ -50,6 +50,8 @@ rc_t praySystemsRegister(SystemsContext *context, System system)
     SET_NOOP_IF_NULL(system.stop);
     SET_NOOP_IF_NULL(system.destroy);
     SET_NOOP_IF_NULL(system.gameUpdate);
+    SET_NOOP_IF_NULL(system.fixedUpdate);
+    SET_NOOP_IF_NULL(system.lateUpdate);
     SET_NOOP_IF_NULL(system.renderPrepare);
     SET_NOOP_IF_NULL(system.renderUpdateScreenSpace);
     SET_NOOP_IF_NULL(system.renderUpdateWorldSpace);
@@ -110,6 +112,24 @@ void praySystemsRunGameUpdate(SystemsContext *context)
     {
         System *system = array_list_get_element(context->systems, i);
         runMeasured(system, system->gameUpdate, prayStatsBegin);
+    }
+}
+
+void praySystemsRunFixedUpdate(SystemsContext *context)
+{
+    for (int i = 0; i < array_list_get_length(context->systems); i++)
+    {
+        System *system = array_list_get_element(context->systems, i);
+        runMeasured(system, system->fixedUpdate, prayStatsBegin);
+    }
+}
+
+void praySystemsRunLateUpdate(SystemsContext *context)
+{
+    for (int i = 0; i < array_list_get_length(context->systems); i++)
+    {
+        System *system = array_list_get_element(context->systems, i);
+        runMeasured(system, system->lateUpdate, prayStatsBegin);
     }
 }
 

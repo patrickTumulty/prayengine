@@ -8,6 +8,7 @@
 #include "pray_gpu_stats.h"
 #include "pray_scene.h"
 #include "pray_system.h"
+#include "pray_time.h"
 #include "praystats.h"
 #include "raylib.h"
 #include "tmem.h"
@@ -63,6 +64,15 @@ static void drawWorldSpace(Scene *scene)
     }
 }
 
+static void runFixedUpdates(Scene *scene)
+{
+    int steps = prayTimeAdvance(GetFrameTime());
+    for (int i = 0; i < steps; i++)
+    {
+        praySystemsRunFixedUpdate(&scene->systemsContext);
+    }
+}
+
 static void runFrame(Scene *scene)
 {
     prayStatsFrameBegin();
@@ -70,6 +80,14 @@ static void runFrame(Scene *scene)
 
     prayStatsBegin("Update");
     praySystemsRunGameUpdate(&scene->systemsContext);
+    prayStatsEnd();
+
+    prayStatsBegin("Fixed update");
+    runFixedUpdates(scene);
+    prayStatsEnd();
+
+    prayStatsBegin("Late update");
+    praySystemsRunLateUpdate(&scene->systemsContext);
     prayStatsEnd();
 
     BeginDrawing();
@@ -109,6 +127,7 @@ static void prayEngineRunScene(Scene *scene)
     lfLogInfo("*** Starting scene %s", scene->name);
 
     engineContext.sceneLoopRunning = true;
+    prayTimeStart(scene->fixedRate);
 
     scene->callbacks.init(&scene->systemsContext, engineContext.sceneParams);
 
@@ -134,6 +153,7 @@ static void prayEngineRunScene(Scene *scene)
     // The init callback registers the systems again if the scene is reloaded
     praySystemsContextClear(&scene->systemsContext);
 
+    prayEntityDestroyAll();
     prayEntityFreeDestroyed();
 
     lfLogInfo("*** Exiting scene %s", scene->name);

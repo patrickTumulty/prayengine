@@ -14,6 +14,31 @@ rc_t prayEntityDestroy(Entity *entity);
 void prayEntityFreeDestroyed();
 i32 prayEntityCount(); // Registered entities
 
+// Like prayEntityDestroy for every registered entity. The engine does this at the end of every scene.
+void prayEntityDestroyAll();
+
+/*
+ * Remembers an entity for longer than a frame. A pointer would be invalid once
+ * the entity is destroyed, but a handle notices:
+ *
+ * missile->target = prayEntityGetHandle(entity);
+ * ...
+ * Entity *target = prayEntityFromHandle(missile->target);
+ * if (target != nullptr)
+ *
+ * It costs about as much as an array access. An empty handle, {}, is no entity.
+ */
+typedef struct
+{
+    i32 registryIndex;
+    u64 registrationNumber; // 0 is never used
+} EntityHandle;
+
+// Empty if the entity isn't registered. Registering an entity again makes its earlier handles invalid.
+EntityHandle prayEntityGetHandle(const Entity *entity);
+// nullptr if the entity is gone
+Entity *prayEntityFromHandle(EntityHandle handle);
+
 /*
  * Finds the first entity that has all of the given components, for example:
  *

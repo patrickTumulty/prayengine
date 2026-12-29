@@ -10,6 +10,7 @@ file(GLOB SOURCES
     src/pray_default_systems.c
     src/pray_utils.c
     src/pray_scene.c
+    src/pray_time.c
     src/pray_gpu_stats.c
     src/pray_stats_overlay.c
 )
@@ -25,6 +26,7 @@ if(BUILD_TESTS)
         tests/main.c
         tests/test_components.c
         tests/entity_tests.c
+        tests/time_tests.c
     )
     add_test(NAME ${PROJECT_NAME}_test COMMAND ${PROJECT_NAME}_test)
 
