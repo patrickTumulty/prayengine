@@ -7,3 +7,9 @@
 [submodule "extern/crox"]
 	path = extern/crox
 	url = https://github.com/patrickTumulty/crox.git
+[submodule "extern/raygui"]
+	path = extern/raygui
+	url = https://github.com/raysan5/raygui.git
+[submodule "extern/tomlc17"]
+	path = extern/tomlc17
+	url = https://github.com/cktan/tomlc17.git

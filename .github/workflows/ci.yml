@@ -10,7 +10,9 @@ permissions:
 
 env:
   # Naming the targets skips raylib's own examples, which BUILD_EXAMPLES also turns on
-  TARGETS: common_test prayevents_test praystats_test praycore_test praygcdb flappy_prayer
+  TARGETS: >-
+    common_test prayevents_test praystats_test prayfields_test praycore_test prayinput_test praytools_test
+    praygcdb prayui flappy_prayer block_builder
 
 jobs:
   linux:

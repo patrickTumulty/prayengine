@@ -27,9 +27,9 @@ not in the form that one game needs it, find the general form.
 - **The engine provides mechanisms**: entity lifetime, time, scenes, events, cameras, drawing helpers, profiling.
 - **Games provide rules and content**: health, weapons, enemies, scores, levels, file formats of their own.
 
-The line is between mechanism and content, and not between what exists and what doesn't. Take UI, which the engine has
-nothing for yet: fonts, text layout, buttons, focus and moving through a menu with a gamepad are the same in every game,
-so they would fit. What a particular menu says and what its buttons do is up to the game. The same thinking applies to
+The line is between mechanism and content, and not between what exists and what doesn't. Take the menus of a game.
+`prayui` is for tools with a mouse, so there is nothing for them yet: fonts, focus and moving through a menu with a
+gamepad are the same in every game, so they would fit. What a particular menu says and what its buttons do is up to the game. The same thinking applies to
 any other area, such as audio, input, physics, animation or saving. If an area is new, propose a new library for it when
 none of the existing ones is the right place.
 
@@ -49,12 +49,16 @@ Each one only uses those above it. crox, a submodule, has the base types, array 
 
 | Library | For | raylib |
 | --- | --- | --- |
-| `common` | `type(T)`, return codes, containers, hashes, random numbers, `tmem` | no |
+| `common` | `type(T)`, return codes, containers, hashes, random numbers, `tmem`, undo | no |
 | `prayevents` | Posting events to handlers, delayed callbacks. The other libraries don't use it | no |
 | `praystats` | Measuring CPU and GPU time, counters | no |
+| `prayfields` | Describing the fields of a struct: defaults, limits, TOML | no |
 | `prayecs` | Components, entities, the registry, `System` | no |
 | `praygcdb` | Gamepad mappings | yes |
 | `praycore` | Window, scenes, main loop, cameras, time, default 2D components, stats overlay | yes |
+| `prayinput` | Named actions with bindings, the last device that was used | yes |
+| `praytools` | For editors: fly camera, picking with rays, handles | yes |
+| `prayui` | Panels on top of raygui, also made from fields | yes |
 
 Put code into the lowest library that works. What doesn't need raylib stays out of `praycore`, so that games can use it
 in tests and tools without a window. `prayecs` in particular must never depend on raylib.
@@ -123,8 +127,8 @@ purpose, if that makes the engine better.
 
 - Rename, reshape and remove freely. Don't keep old names, wrappers or deprecated versions around, and don't bend a
   design to avoid breaking something.
-- Change everything in this repository along with it: the other libraries, the tests, `examples/flappy_prayer` and
-  `README.md`. The example is also the best place to see whether the new API is pleasant to use.
+- Change everything in this repository along with it: the other libraries, the tests, the examples and
+  `README.md`. The examples are also the best place to see whether the new API is pleasant to use.
 - If the same code still compiles but now behaves differently, mention it in the summary, because no compiler will. If
   there is a choice, make the old use fail to compile.
 
@@ -146,7 +150,8 @@ the length of a frame as a parameter for this reason. After freeing everything, 
 
 ```sh
 cmake -S . -B build
-cmake --build build --parallel --target common_test prayevents_test praystats_test praycore_test praygcdb flappy_prayer
+cmake --build build --parallel --target common_test prayevents_test praystats_test prayfields_test \
+    praycore_test prayinput_test praytools_test praygcdb prayui flappy_prayer block_builder
 ctest --test-dir build --output-on-failure
 ```
 

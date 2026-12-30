@@ -11,5 +11,6 @@ void registerTMemTests(void);
 void registerUtilsTests(void);
 void registerPMapTests(void);
 void registerMemoryBlockManagerTests(void);
+void registerUndoHistoryTests(void);
 
 #endif

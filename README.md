@@ -12,6 +12,8 @@ Submodules live in `extern/`:
 | --- | --- |
 | [raylib](https://github.com/raysan5/raylib) | Window, input and drawing |
 | [crox](https://github.com/patrickTumulty/crox) | Base types, array lists, linked lists and logging |
+| [raygui](https://github.com/raysan5/raygui) | The controls of `prayui` |
+| [tomlc17](https://github.com/cktan/tomlc17) | Reading TOML |
 | [SDL_GameControllerDB](https://github.com/mdqinc/SDL_GameControllerDB) | Gamepad mappings |
 
 ```sh
@@ -97,6 +99,55 @@ praySceneSetMode(scene, SCENE_3D);
 ```
 
 Each scene has its own mode, so a 2D menu can load a 3D level.
+
+## Fields: Defaults, Files and Panels
+
+Describe the fields of a struct once, with `pray_fields.h`:
+
+```c
+static const PrayField LAMP_FIELDS[] = {
+    PRAY_FIELD_FLOATS(Lamp, position, .hint = "Meters"),
+    PRAY_FIELD_COLOR(Lamp, color, .numbers = {255, 214, 170}), // The default
+    PRAY_FIELD_FLOAT(Lamp, strength, .numbers = {1}, .limits = PRAY_RANGE(0, 10)),
+    PRAY_FIELD_BOOL(Lamp, isOn, .numbers = {true}),
+};
+static const PrayFieldList LAMP = PRAY_FIELD_LIST(LAMP_FIELDS);
+```
+
+Limits can also have one end only, with `PRAY_MIN` or `PRAY_MAX`. A field whose type doesn't fit its macro doesn't compile.
+
+That is enough to set defaults, to save and load it as TOML, and to edit it in a panel:
+
+```c
+prayFieldsSetDefaults(&LAMP, &lamp);
+prayFieldsLoadFile(&LAMP, &lamp, sizeof(lamp), "lamp.toml");
+prayUiFields(&LAMP, &lamp);
+```
+
+Mistakes in a file are logged with their line, all of them at once, and the object then keeps its values. Saving doesn't keep comments, so use it for files that only the program writes.
+
+## Input Actions
+
+With `pray_input.h`, a game asks for actions instead of keys:
+
+```c
+static const PrayAction UNDO = {"undo", {PRAY_KEY_WITH(KEY_Z, PRAY_CTRL)}};
+static const PrayAction JUMP = {"jump", {PRAY_KEY(KEY_SPACE), PRAY_PAD(GAMEPAD_BUTTON_RIGHT_FACE_DOWN)}};
+
+if (prayActionPressed(&JUMP)) jump();
+```
+
+Call `prayInputUpdate` once per frame. It also notices whether the player uses the keyboard or a gamepad, so that `prayActionHint` can name the right button.
+
+## Panels and Editors
+
+`pray_ui.h` is a layer over raygui for tools, editors and settings: panels that scroll, rows, lists, numbers to drag or type, colors and dialogs. While the mouse or the keyboard belongs to the UI, actions stay quiet, so a click on a panel doesn't also select what is behind it. Colors come from a `PrayUiTheme`, and `fontPath` in `PrayUiOptions` replaces raylib's font.
+
+To edit things in a scene, there is `pray_fly_camera.h`, `pray_picking.h` to find what is under the mouse, `pray_gizmo.h` with handles to move, turn and scale, and `undo_history.h`, which remembers any block of memory. The **block builder** puts all of this together in one file:
+
+```sh
+build/examples/block_builder
+```
 
 ## Performance Stats
 

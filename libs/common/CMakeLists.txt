@@ -16,6 +16,7 @@ set(
     src/memory_block_manager.c
     src/common_random.c
     src/pointer_map.c
+    src/undo_history.c
 )
 
 find_package(Threads REQUIRED)
@@ -42,6 +43,7 @@ if(BUILD_TESTS)
         tests/tmem_tests.c
         tests/utils_tests.c
         tests/map_tests.c
+        tests/undo_history_tests.c
     )
 
     add_test(NAME ${PROJECT_NAME}_test COMMAND ${PROJECT_NAME}_test)
