@@ -107,10 +107,10 @@ bool prayUiCheckbox(const char *label, bool *isChecked);
 bool prayUiChoice(const char *label, int *choice, const char *const names[], int count);
 bool prayUiTextField(const char *label, char *text, int size);
 bool prayUiColor(const char *label, u8 color[3]);
-// Up to PRAY_FIELD_MAX_NUMBERS in one row. Drag a number to change it, or click it to type. No limits if min and max
-// are both 0, and a step of 0 picks one.
-bool prayUiNumbers(const char *label, float numbers[], int count, float min, float max, float step);
-bool prayUiInt(const char *label, int *number, int min, int max);
+// Up to PRAY_FIELD_MAX_NUMBERS in one row. Drag a number to change it, or click it to type. A step of 0 picks one.
+// Limits only apply to what is changed here, and {0} has none. A number that is already outside of them stays as it is.
+bool prayUiNumbers(const char *label, float numbers[], int count, PrayLimits limits, float step);
+bool prayUiInt(const char *label, int *number, PrayLimits limits);
 
 // A control for each field, with its limits. Every field that isn't at its default has a button to reset it.
 bool prayUiFields(const PrayFieldList *list, void *object);

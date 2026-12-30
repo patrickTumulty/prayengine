@@ -108,11 +108,13 @@ Describe the fields of a struct once, with `pray_fields.h`:
 static const PrayField LAMP_FIELDS[] = {
     PRAY_FIELD_FLOATS(Lamp, position, .hint = "Meters"),
     PRAY_FIELD_COLOR(Lamp, color, .numbers = {255, 214, 170}), // The default
-    PRAY_FIELD_FLOAT(Lamp, strength, .numbers = {1}, .max = 10),
+    PRAY_FIELD_FLOAT(Lamp, strength, .numbers = {1}, .limits = PRAY_RANGE(0, 10)),
     PRAY_FIELD_BOOL(Lamp, isOn, .numbers = {true}),
 };
 static const PrayFieldList LAMP = PRAY_FIELD_LIST(LAMP_FIELDS);
 ```
+
+Limits can also have one end only, with `PRAY_MIN` or `PRAY_MAX`. A field whose type doesn't fit its macro doesn't compile.
 
 That is enough to set defaults, to save and load it as TOML, and to edit it in a panel:
 

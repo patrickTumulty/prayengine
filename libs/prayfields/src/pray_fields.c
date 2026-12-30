@@ -1,6 +1,7 @@
 #include "pray_fields.h"
 #include "logging_facade.h"
 #include "tmem.h"
+#include <ctype.h>
 #include <errno.h>
 #include <math.h>
 #include <stdarg.h>
@@ -25,12 +26,69 @@ static const void *constValueOf(const PrayField *field, const void *object)
     return (const u8 *)object + field->offset;
 }
 
-// ---------------------------------------------------------------- Defaults
+// ---------------------------------------------------------------- Limits
 
-static bool hasLimits(const PrayField *field)
+float prayLimitsClamp(const PrayLimits *limits, float number)
 {
-    return field->min != 0 || field->max != 0;
+    number = limits->hasMin ? fmaxf(number, limits->min) : number;
+    return limits->hasMax ? fminf(number, limits->max) : number;
 }
+
+int prayLimitsClampInt(const PrayLimits *limits, int number)
+{
+    // A float can't hold every int, so numbers within the limits must not be converted to one and back
+    if (limits->hasMin && (double)number < limits->min)
+    {
+        number = (int)fmin(ceil(limits->min), INT32_MAX);
+    }
+    if (limits->hasMax && (double)number > limits->max)
+    {
+        number = (int)fmax(floor(limits->max), INT32_MIN);
+    }
+    return number;
+}
+
+void prayFieldClamp(const PrayField *field, void *object)
+{
+    if (field->kind == PRAY_FIELD_KIND_FLOAT)
+    {
+        float *numbers = valueOf(field, object);
+        for (int i = 0; i < prayFieldNumberCount(field); i++)
+        {
+            numbers[i] = prayLimitsClamp(&field->limits, numbers[i]);
+        }
+    }
+    else if (field->kind == PRAY_FIELD_KIND_INT)
+    {
+        int *number = valueOf(field, object);
+        *number = prayLimitsClampInt(&field->limits, *number);
+    }
+}
+
+// ---------------------------------------------------------------- Labels
+
+void prayFieldWriteLabel(const PrayField *field, char *label, size_t size)
+{
+    if (field->label != NULL)
+    {
+        snprintf(label, size, "%s", field->label);
+        return;
+    }
+    size_t length = 0;
+    for (const char *name = field->name; *name != '\0' && length + 2 < size; name++)
+    {
+        bool isNewWord = isupper((unsigned char)*name) && length > 0;
+        if (isNewWord)
+        {
+            label[length++] = ' ';
+        }
+        label[length] = (char)(length == 0 ? toupper((unsigned char)*name) : tolower((unsigned char)*name));
+        length++;
+    }
+    label[length] = '\0';
+}
+
+// ---------------------------------------------------------------- Defaults
 
 void prayFieldSetDefault(const PrayField *field, void *object)
 {
@@ -88,27 +146,6 @@ bool prayFieldIsDefault(const PrayField *field, const void *object)
     return memcmp(value, standard, field->size) == 0;
 }
 
-void prayFieldClamp(const PrayField *field, void *object)
-{
-    if (!hasLimits(field))
-    {
-        return;
-    }
-    if (field->kind == PRAY_FIELD_KIND_FLOAT)
-    {
-        float *numbers = valueOf(field, object);
-        for (int i = 0; i < prayFieldNumberCount(field); i++)
-        {
-            numbers[i] = fminf(fmaxf(numbers[i], field->min), field->max);
-        }
-    }
-    else if (field->kind == PRAY_FIELD_KIND_INT)
-    {
-        int *number = valueOf(field, object);
-        *number = (int)fminf(fmaxf((float)*number, field->min), field->max);
-    }
-}
-
 // ---------------------------------------------------------------- Reading
 
 void prayMistakesAdd(PrayMistakes *mistakes, int line, const char *format, ...)
@@ -153,16 +190,33 @@ static bool toNumbers(toml_datum_t datum, float numbers[], int count)
     return true;
 }
 
-static bool areWithin(const float numbers[], int count, float min, float max)
+static bool areWithin(const float numbers[], int count, const PrayLimits *limits)
 {
     for (int i = 0; i < count; i++)
     {
-        if (numbers[i] < min || numbers[i] > max)
+        if (prayLimitsClamp(limits, numbers[i]) != numbers[i])
         {
             return false;
         }
     }
     return true;
+}
+
+static void addLimitsMistake(const PrayField *field, int line, PrayMistakes *mistakes)
+{
+    const PrayLimits *limits = &field->limits;
+    if (limits->hasMin && limits->hasMax)
+    {
+        prayMistakesAdd(mistakes, line, "%s has to be from %g to %g", field->name, limits->min, limits->max);
+    }
+    else if (limits->hasMin)
+    {
+        prayMistakesAdd(mistakes, line, "%s has to be at least %g", field->name, limits->min);
+    }
+    else
+    {
+        prayMistakesAdd(mistakes, line, "%s has to be at most %g", field->name, limits->max);
+    }
 }
 
 static void readFloats(const PrayField *field, void *value, toml_datum_t datum, PrayMistakes *mistakes)
@@ -173,9 +227,9 @@ static void readFloats(const PrayField *field, void *value, toml_datum_t datum, 
     {
         prayMistakesAdd(mistakes, datum.lineno, "%s has to be %d number%s", field->name, count, count == 1 ? "" : "s");
     }
-    else if (hasLimits(field) && !areWithin(numbers, count, field->min, field->max))
+    else if (!areWithin(numbers, count, &field->limits))
     {
-        prayMistakesAdd(mistakes, datum.lineno, "%s has to be from %g to %g", field->name, field->min, field->max);
+        addLimitsMistake(field, datum.lineno, mistakes);
     }
     else
     {
@@ -191,10 +245,9 @@ static void readInt(const PrayField *field, void *value, toml_datum_t datum, Pra
         return;
     }
     int number = (int)datum.u.int64;
-    float asFloat = (float)number;
-    if (hasLimits(field) && !areWithin(&asFloat, 1, field->min, field->max))
+    if (prayLimitsClampInt(&field->limits, number) != number)
     {
-        prayMistakesAdd(mistakes, datum.lineno, "%s has to be from %g to %g", field->name, field->min, field->max);
+        addLimitsMistake(field, datum.lineno, mistakes);
         return;
     }
     memcpy(value, &number, sizeof(number));
@@ -202,8 +255,9 @@ static void readInt(const PrayField *field, void *value, toml_datum_t datum, Pra
 
 static void readColor(const PrayField *field, u8 *value, toml_datum_t datum, PrayMistakes *mistakes)
 {
+    static const PrayLimits CHANNEL_LIMITS = PRAY_RANGE(0, 255);
     float channels[COLOR_CHANNELS];
-    if (!toNumbers(datum, channels, COLOR_CHANNELS) || !areWithin(channels, COLOR_CHANNELS, 0, 255))
+    if (!toNumbers(datum, channels, COLOR_CHANNELS) || !areWithin(channels, COLOR_CHANNELS, &CHANNEL_LIMITS))
     {
         prayMistakesAdd(mistakes, datum.lineno, "%s has to be 3 numbers from 0 to 255", field->name);
         return;

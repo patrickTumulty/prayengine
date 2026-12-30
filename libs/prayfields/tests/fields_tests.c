@@ -30,8 +30,8 @@ typedef struct
 
 static const PrayField CARD_FIELDS[] = {
     PRAY_FIELD_FLOATS(Card, position, .numbers = {1, 2, 3}),
-    PRAY_FIELD_FLOAT(Card, strength, .numbers = {0.5f}, .min = 0, .max = 10),
-    PRAY_FIELD_INT(Card, count, .numbers = {7}, .min = 1, .max = 9),
+    PRAY_FIELD_FLOAT(Card, strength, .numbers = {0.5f}, .limits = PRAY_RANGE(0, 10)),
+    PRAY_FIELD_INT(Card, count, .numbers = {7}, .limits = PRAY_RANGE(1, 9)),
     PRAY_FIELD_BOOL(Card, isOn, .numbers = {true}),
     PRAY_FIELD_COLOR(Card, color, .numbers = {255, 128, 0}),
     PRAY_FIELD_TEXT(Card, title, .text = "plain"),
@@ -78,6 +78,55 @@ static void numbersAreClamped(void)
     prayFieldClamp(&CARD_FIELDS[2], &card);
     CU_ASSERT_EQUAL(card.strength, 10);
     CU_ASSERT_EQUAL(card.count, 1);
+}
+
+static void limitsCanHaveOneEnd(void)
+{
+    const PrayLimits NONE = {0};
+    const PrayLimits AT_LEAST_ONE = PRAY_MIN(1);
+    const PrayLimits AT_MOST_ZERO = PRAY_MAX(0);
+    CU_ASSERT_EQUAL(prayLimitsClamp(&NONE, -1e9f), -1e9f);
+    CU_ASSERT_EQUAL(prayLimitsClamp(&AT_LEAST_ONE, 5), 5);
+    CU_ASSERT_EQUAL(prayLimitsClamp(&AT_LEAST_ONE, -5), 1);
+    CU_ASSERT_EQUAL(prayLimitsClamp(&AT_MOST_ZERO, 5), 0);
+    CU_ASSERT_EQUAL(prayLimitsClamp(&AT_MOST_ZERO, -5), -5);
+
+    static const PrayField AT_LEAST_THREE[] = {PRAY_FIELD_INT(Card, count, .numbers = {4}, .limits = PRAY_MIN(3))};
+    PrayFieldList list = PRAY_FIELD_LIST(AT_LEAST_THREE);
+    Card card = {0};
+    PrayMistakes mistakes = {.file = "test"};
+    toml_result_t result = toml_parse("count = 1000", 12);
+    prayFieldsRead(&list, &card, result.toptab, NULL, &mistakes);
+    toml_free(result);
+    CU_ASSERT_EQUAL(mistakes.count, 0);
+    CU_ASSERT_EQUAL(card.count, 1000);
+    result = toml_parse("count = 2", 9);
+    prayFieldsRead(&list, &card, result.toptab, NULL, &mistakes);
+    toml_free(result);
+    CU_ASSERT_EQUAL(mistakes.count, 1);
+    CU_ASSERT_EQUAL(card.count, 4);
+}
+
+static void wholeNumbersStayExact(void)
+{
+    const int NOT_A_FLOAT = 16777217;
+    const PrayLimits LIMITS = PRAY_RANGE(0.5f, 2e9f);
+    CU_ASSERT_EQUAL(prayLimitsClampInt(&LIMITS, NOT_A_FLOAT), NOT_A_FLOAT);
+    CU_ASSERT_EQUAL(prayLimitsClampInt(&LIMITS, 0), 1);
+    CU_ASSERT_EQUAL(prayLimitsClampInt(&LIMITS, INT32_MAX), 2000000000);
+}
+
+static void labelsAreMadeFromNames(void)
+{
+    char label[32];
+    PrayField field = {.name = "sunHeight"};
+    prayFieldWriteLabel(&field, label, sizeof(label));
+    CU_ASSERT_STRING_EQUAL(label, "Sun height");
+    prayFieldWriteLabel(&field, label, 6);
+    CU_ASSERT_STRING_EQUAL(label, "Sun h");
+    field.label = "Height of the sun";
+    prayFieldWriteLabel(&field, label, sizeof(label));
+    CU_ASSERT_STRING_EQUAL(label, "Height of the sun");
 }
 
 static void missingKeysAreDefaults(void)
@@ -149,6 +198,9 @@ void registerFieldsTests(void)
     CU_pSuite suite = CU_add_suite("Fields", NULL, NULL);
     CU_add_test(suite, "Defaults are set", defaultsAreSet);
     CU_add_test(suite, "Numbers are clamped", numbersAreClamped);
+    CU_add_test(suite, "Limits can have one end", limitsCanHaveOneEnd);
+    CU_add_test(suite, "Whole numbers stay exact", wholeNumbersStayExact);
+    CU_add_test(suite, "Labels are made from names", labelsAreMadeFromNames);
     CU_add_test(suite, "Missing keys are defaults", missingKeysAreDefaults);
     CU_add_test(suite, "All mistakes are found", allMistakesAreFound);
     CU_add_test(suite, "Saved files are read back the same", savedFilesAreReadBackTheSame);

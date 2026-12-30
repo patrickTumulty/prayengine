@@ -1,7 +1,7 @@
 #include "pray_ui.h"
 #include "pray_input.h"
 #include "raygui.h"
-#include <ctype.h>
+#include <limits.h>
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -794,16 +794,9 @@ static const char *formatNumber(float number)
 
 typedef struct
 {
-    float min;
-    float max;
+    PrayLimits limits;
     float step;
 } NumberRules;
-
-static float applyRules(float number, const NumberRules *rules)
-{
-    bool hasLimits = rules->min != 0 || rules->max != 0;
-    return hasLimits ? fminf(fmaxf(number, rules->min), rules->max) : number;
-}
 
 static float stepFor(float number, const NumberRules *rules)
 {
@@ -812,8 +805,9 @@ static float stepFor(float number, const NumberRules *rules)
         return rules->step;
     }
     const float PIXELS_FOR_ALL = 250;
-    bool hasLimits = rules->min != 0 || rules->max != 0;
-    return hasLimits ? (rules->max - rules->min) / PIXELS_FOR_ALL : fmaxf(fabsf(number) * 0.01f, 0.1f);
+    const PrayLimits *limits = &rules->limits;
+    bool isRange = limits->hasMin && limits->hasMax;
+    return isRange ? (limits->max - limits->min) / PIXELS_FOR_ALL : fmaxf(fabsf(number) * 0.01f, 0.1f);
 }
 
 static bool dragNumber(float *number, const NumberRules *rules)
@@ -830,6 +824,7 @@ static bool dragNumber(float *number, const NumberRules *rules)
         {
             startTyping(number, formatNumber(*number));
             edit->isReplaced = true;
+            edit->startNumber = *number;
         }
         return false;
     }
@@ -838,7 +833,7 @@ static bool dragNumber(float *number, const NumberRules *rules)
         return false;
     }
     float step = stepFor(edit->startNumber, rules);
-    float dragged = applyRules(edit->startNumber + (roundf(moved) * step), rules);
+    float dragged = prayLimitsClamp(&rules->limits, edit->startNumber + (roundf(moved) * step));
     bool isChanged = dragged != *number;
     *number = dragged;
     return isChanged;
@@ -849,7 +844,15 @@ static bool numberBox(Rectangle place, float *number, const NumberRules *rules)
     Edit *edit = &ui.edit;
     if (edit->id == number && edit->isTyping)
     {
-        if (!typeInto(place, EDIT_SIZE))
+        bool isTextChanged = typeInto(place, EDIT_SIZE);
+        if (IsKeyPressed(KEY_ESCAPE))
+        {
+            // The text is rounded, so reading it again would change the number
+            bool isRestored = *number != edit->startNumber;
+            *number = edit->startNumber;
+            return isRestored;
+        }
+        if (!isTextChanged)
         {
             return false;
         }
@@ -859,7 +862,7 @@ static bool numberBox(Rectangle place, float *number, const NumberRules *rules)
         {
             return false;
         }
-        *number = applyRules(typed, rules);
+        *number = prayLimitsClamp(&rules->limits, typed);
         return true;
     }
     bool isActive = edit->id == number;
@@ -876,7 +879,7 @@ static bool numberBox(Rectangle place, float *number, const NumberRules *rules)
     return isChanged;
 }
 
-bool prayUiNumbers(const char *label, float numbers[], int count, float min, float max, float step)
+bool prayUiNumbers(const char *label, float numbers[], int count, PrayLimits limits, float step)
 {
     Rectangle place = placeWithLabel(label);
     float width = (place.width - (float)(GAP * (count - 1))) / (float)count;
@@ -884,29 +887,24 @@ bool prayUiNumbers(const char *label, float numbers[], int count, float min, flo
     for (int i = 0; i < count; i++)
     {
         Rectangle box = {place.x + ((float)i * (width + GAP)), place.y, width, place.height};
-        isChanged = numberBox(box, &numbers[i], &(NumberRules){min, max, step}) || isChanged;
+        isChanged = numberBox(box, &numbers[i], &(NumberRules){limits, step}) || isChanged;
     }
     return isChanged;
 }
 
-bool prayUiInt(const char *label, int *number, int min, int max)
+bool prayUiInt(const char *label, int *number, PrayLimits limits)
 {
     Rectangle place = placeWithLabel(label);
     const float BUTTON_WIDTH = 14;
     int before = *number;
-    bool hasLimits = min != 0 || max != 0;
-    if (drawButton((Rectangle){place.x, place.y, BUTTON_WIDTH, place.height}, "-", false))
+    if (drawButton((Rectangle){place.x, place.y, BUTTON_WIDTH, place.height}, "-", false) && *number > INT_MIN)
     {
-        (*number)--;
+        *number = prayLimitsClampInt(&limits, *number - 1);
     }
     Rectangle right = {place.x + place.width - BUTTON_WIDTH, place.y, BUTTON_WIDTH, place.height};
-    if (drawButton(right, "+", false))
+    if (drawButton(right, "+", false) && *number < INT_MAX)
     {
-        (*number)++;
-    }
-    if (hasLimits)
-    {
-        *number = *number < min ? min : (*number > max ? max : *number);
+        *number = prayLimitsClampInt(&limits, *number + 1);
     }
     char text[16];
     snprintf(text, sizeof(text), "%d", *number);
@@ -1006,34 +1004,16 @@ PrayUiPictureButton prayUiPictureButton(Texture2D picture, const char *text, flo
 
 // ---------------------------------------------------------------- Fields
 
-// "sunHeight" becomes "Sun height"
-static void writeLabel(const char *name, char *label, size_t size)
-{
-    size_t length = 0;
-    for (; *name != '\0' && length + 2 < size; name++)
-    {
-        bool isNewWord = isupper((unsigned char)*name) && length > 0;
-        if (isNewWord)
-        {
-            label[length++] = ' ';
-        }
-        label[length] = (char)(length == 0 ? toupper((unsigned char)*name) : tolower((unsigned char)*name));
-        length++;
-    }
-    label[length] = '\0';
-}
-
 static bool showField(const PrayField *field, void *value)
 {
-    char madeFromName[64];
-    writeLabel(field->name, madeFromName, sizeof(madeFromName));
-    const char *label = field->label != NULL ? field->label : madeFromName;
+    char label[EDIT_SIZE];
+    prayFieldWriteLabel(field, label, sizeof(label));
     switch (field->kind)
     {
     case PRAY_FIELD_KIND_FLOAT:
-        return prayUiNumbers(label, value, prayFieldNumberCount(field), field->min, field->max, field->step);
+        return prayUiNumbers(label, value, prayFieldNumberCount(field), field->limits, field->step);
     case PRAY_FIELD_KIND_INT:
-        return prayUiInt(label, value, (int)field->min, (int)field->max);
+        return prayUiInt(label, value, field->limits);
     case PRAY_FIELD_KIND_BOOL:
         return prayUiCheckbox(label, value);
     case PRAY_FIELD_KIND_COLOR:
