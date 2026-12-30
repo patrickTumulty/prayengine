@@ -42,9 +42,13 @@ endif()
 add_subdirectory(libs/common)
 add_subdirectory(libs/prayevents)
 add_subdirectory(libs/praystats)
+add_subdirectory(libs/prayfields)
 add_subdirectory(libs/prayecs)
 add_subdirectory(libs/praygcdb)
 add_subdirectory(libs/praycore)
+add_subdirectory(libs/prayinput)
+add_subdirectory(libs/praytools)
+add_subdirectory(libs/prayui)
 
 if(BUILD_EXAMPLES)
     add_subdirectory(examples)
@@ -55,7 +59,11 @@ add_custom_target(${PROJECT_NAME}
         raylib
         common
         praystats
+        prayfields
         prayecs
         praycore
         praygcdb
+        prayinput
+        praytools
+        prayui
 )
