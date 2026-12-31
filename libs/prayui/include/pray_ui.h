@@ -107,9 +107,40 @@ bool prayUiCheckbox(const char *label, bool *isChecked);
 bool prayUiChoice(const char *label, int *choice, const char *const names[], int count);
 bool prayUiTextField(const char *label, char *text, int size);
 bool prayUiColor(const char *label, u8 color[3]);
-// Up to PRAY_FIELD_MAX_NUMBERS in one row. Drag a number to change it, or click it to type. A step of 0 picks one.
-// Limits only apply to what is changed here, and {0} has none. A number that is already outside of them stays as it is.
+
+/**
+ * @brief Show numbers in one row, without names
+ * Drag a number to change it, or click it to type. Limits only apply to what is changed here. A number that is already
+ * outside of them stays as it is.
+ *
+ * @param[[in]] label text on the left of the row (nullable)
+ * @param[[in,out]] numbers numbers to show and change. Their addresses have to stay the same between frames.
+ * @param[[in]] count number of numbers, up to PRAY_FIELD_MAX_NUMBERS
+ * @param[[in]] limits limits of each number, {0} for none
+ * @param[[in]] step how much dragging over a pixel changes, 0 to pick one
+ * @return true if a number changed
+ */
 bool prayUiNumbers(const char *label, float numbers[], int count, PrayLimits limits, float step);
+
+/**
+ * @brief Show numbers in one row, with a name in front of each
+ * Otherwise the same as prayUiNumbers.
+ *
+ * @param[[in]] label text on the left of the row (nullable)
+ * @param[[in,out]] numbers numbers to show and change. Their addresses have to stay the same between frames.
+ * @param[[in]] names as many short names as count, such as "X" (nullable)
+ * @param[[in]] count number of numbers, up to PRAY_FIELD_MAX_NUMBERS
+ * @param[[in]] limits limits of each number, {0} for none
+ * @param[[in]] step how much dragging over a pixel changes, 0 to pick one
+ * @return true if a number changed
+ */
+bool prayUiNamedNumbers(const char *label,
+                        float numbers[],
+                        const char *const names[],
+                        int count,
+                        PrayLimits limits,
+                        float step);
+
 bool prayUiInt(const char *label, int *number, PrayLimits limits);
 
 // A control for each field, with its limits. Every field that isn't at its default has a button to reset it.
