@@ -4,8 +4,10 @@
 #include "pray_camera.h"
 #include "pray_component.h"
 #include "pray_entity_registry.h"
+#include "pray_frame_target.h"
 #include "pray_globals.h"
 #include "pray_gpu_stats.h"
+#include "pray_reversed_depth.h"
 #include "pray_scene.h"
 #include "pray_system.h"
 #include "pray_time.h"
@@ -14,6 +16,8 @@
 #include "tmem.h"
 #include <inttypes.h>
 #include <stdio.h>
+
+#define BACKGROUND DARKGRAY
 
 typedef struct
 {
@@ -47,6 +51,26 @@ static void updateEngineStats(void)
 #endif
 }
 
+static bool hasReversedDepth(const Scene *scene)
+{
+    return scene->mode == SCENE_3D && scene->depthMode == SCENE_DEPTH_REVERSED && prayReversedDepthIsSupported();
+}
+
+static void drawWorldSpace3D(Scene *scene)
+{
+    Camera3D camera = *prayGetCamera3D();
+    if (hasReversedDepth(scene))
+    {
+        prayReversedDepthBegin(camera);
+        praySystemsRunRenderUpdateWorldSpace(&scene->systemsContext);
+        prayReversedDepthEnd();
+        return;
+    }
+    BeginMode3D(camera);
+    praySystemsRunRenderUpdateWorldSpace(&scene->systemsContext);
+    EndMode3D();
+}
+
 static void drawWorldSpace(Scene *scene)
 {
     switch (scene->mode)
@@ -57,9 +81,7 @@ static void drawWorldSpace(Scene *scene)
         EndMode2D();
         break;
     case SCENE_3D:
-        BeginMode3D(*prayGetCamera3D());
-        praySystemsRunRenderUpdateWorldSpace(&scene->systemsContext);
-        EndMode3D();
+        drawWorldSpace3D(scene);
         break;
     }
 }
@@ -92,11 +114,17 @@ static void runFrame(Scene *scene)
 
     BeginDrawing();
 
-    ClearBackground(DARKGRAY);
+    ClearBackground(BACKGROUND);
 
     prayStatsBeginGpu("Prepare drawing");
     praySystemsRunRenderPrepare(&scene->systemsContext);
     prayStatsEnd();
+
+    bool usesTarget = prayFrameTargetIsSupported() && (prayFrameTargetGetSamples() > 0 || hasReversedDepth(scene));
+    if (usesTarget)
+    {
+        prayFrameTargetBegin(BACKGROUND);
+    }
 
     prayStatsBeginGpu("Draw world");
     drawWorldSpace(scene);
@@ -105,6 +133,13 @@ static void runFrame(Scene *scene)
     prayStatsBeginGpu("Draw screen");
     praySystemsRunRenderUpdateScreenSpace(&scene->systemsContext);
     prayStatsEnd();
+
+    if (usesTarget)
+    {
+        prayStatsBeginGpu("Copy to window");
+        prayFrameTargetEnd();
+        prayStatsEnd();
+    }
 
     prayStatsBegin(PRAY_STATS_PRESENT);
     EndDrawing();
@@ -177,6 +212,7 @@ void prayEngineRun(void)
         }
     }
 
+    prayFrameTargetDestroy();
     prayGpuStatsDestroy();
     CloseWindow();
 
@@ -201,6 +237,8 @@ void prayEngineInitWithSize(char *windowTitle, int width, int height)
 
     InitWindow(width, height, windowTitle);
     prayGpuStatsInit();
+    prayFrameTargetInit();
+    prayReversedDepthInit();
 
     u32 flags = FLAG_WINDOW_RESIZABLE;
     // flags |= FLAG_WINDOW_MAXIMIZED;
@@ -209,6 +247,11 @@ void prayEngineInitWithSize(char *windowTitle, int width, int height)
     // SetExitKey(KEY_NULL);
 
     SetTargetFPS(60);
+}
+
+void prayEngineSetAntialiasing(int samples)
+{
+    prayFrameTargetSetSamples(samples);
 }
 
 void prayEngineDestroy(void)

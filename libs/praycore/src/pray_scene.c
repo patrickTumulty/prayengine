@@ -39,6 +39,11 @@ void praySceneSetMode(Scene *scene, SceneMode mode)
     scene->mode = mode;
 }
 
+void praySceneSetDepthMode(Scene *scene, SceneDepthMode mode)
+{
+    scene->depthMode = mode;
+}
+
 void praySceneSetFixedRate(Scene *scene, int stepsPerSecond)
 {
     scene->fixedRate = stepsPerSecond > 0 ? stepsPerSecond : SCENE_DEFAULT_FIXED_RATE;

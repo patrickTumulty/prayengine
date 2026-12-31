@@ -100,6 +100,10 @@ praySceneSetMode(scene, SCENE_3D);
 
 Each scene has its own mode, so a 2D menu can load a 3D level.
 
+In large worlds, distant surfaces that are close to each other flicker. `praySceneSetDepthMode(scene, SCENE_DEPTH_REVERSED)` prevents it, and removes the far plane. It needs OpenGL 4.5 or `GL_ARB_clip_control`, and falls back to standard depth without it.
+
+`prayEngineSetAntialiasing(4)` smooths the edges of everything, in 2D and 3D. At high resolutions it is a lot faster than raylib's `FLAG_MSAA_4X_HINT`, so use only one of them.
+
 ## Fields: Defaults, Files and Panels
 
 Describe the fields of a struct once, with `pray_fields.h`:

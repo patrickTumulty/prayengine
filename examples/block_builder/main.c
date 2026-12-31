@@ -286,8 +286,8 @@ static void initScene(SystemsContext *systems, void *params)
 int main(void)
 {
     tMemInit();
-    SetConfigFlags(FLAG_MSAA_4X_HINT); // Smooth edges
     prayEngineInitWithSize("Block builder", 1280, 720);
+    prayEngineSetAntialiasing(4);
     Scene *scene = praySceneNew("Editor", (SceneCallbacks){.init = initScene});
     praySceneSetMode(scene, SCENE_3D);
     prayEngineLoadScene(scene, NULL);
