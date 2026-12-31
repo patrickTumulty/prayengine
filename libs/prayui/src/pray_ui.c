@@ -839,7 +839,41 @@ static bool dragNumber(float *number, const NumberRules *rules)
     return isChanged;
 }
 
-static bool numberBox(Rectangle place, float *number, const NumberRules *rules)
+/**
+ * @brief Draw a number in its box, while nobody types in it
+ *
+ * @param[[in]] place where the box goes
+ * @param[[in]] name shown in front of the number (nullable)
+ * @param[[in]] number number to show
+ * @param[[in]] isActive whether it is being clicked or dragged, which highlights the box
+ */
+static void drawNumber(Rectangle place, const char *name, float number, bool isActive)
+{
+    if (name == NULL)
+    {
+        drawBox(place, formatNumber(number), isActive);
+        return;
+    }
+    const float NAME_GAP = 3;
+    drawBox(place, "", isActive);
+    Rectangle inside = {place.x + NAME_GAP, place.y, place.width - (2 * NAME_GAP), place.height};
+    drawTextIn(inside, name, ALIGN_LEFT, isActive ? ui.theme.text : ui.theme.dimText);
+    float nameWidth = textWidth(name) + NAME_GAP;
+    inside.x += nameWidth;
+    inside.width -= nameWidth;
+    drawTextIn(inside, formatNumber(number), ALIGN_LEFT, ui.theme.text);
+}
+
+/**
+ * @brief Show a number that can be dragged, or clicked to type
+ *
+ * @param[[in]] place where the box goes
+ * @param[[in]] name shown in front of the number (nullable)
+ * @param[[in,out]] number number to show and change. Its address tells the boxes apart, so it has to stay the same.
+ * @param[[in]] rules limits and step of what is changed here
+ * @return true if the number changed
+ */
+static bool numberBox(Rectangle place, const char *name, float *number, const NumberRules *rules)
 {
     Edit *edit = &ui.edit;
     if (edit->id == number && edit->isTyping)
@@ -867,7 +901,7 @@ static bool numberBox(Rectangle place, float *number, const NumberRules *rules)
     }
     bool isActive = edit->id == number;
     bool isChanged = isActive && dragNumber(number, rules);
-    drawBox(place, formatNumber(*number), isActive);
+    drawNumber(place, name, *number, isActive);
     if (!isActive && isHovered(place))
     {
         SetMouseCursor(MOUSE_CURSOR_RESIZE_EW);
@@ -881,13 +915,24 @@ static bool numberBox(Rectangle place, float *number, const NumberRules *rules)
 
 bool prayUiNumbers(const char *label, float numbers[], int count, PrayLimits limits, float step)
 {
+    return prayUiNamedNumbers(label, numbers, NULL, count, limits, step);
+}
+
+bool prayUiNamedNumbers(const char *label,
+                        float numbers[],
+                        const char *const names[],
+                        int count,
+                        PrayLimits limits,
+                        float step)
+{
     Rectangle place = placeWithLabel(label);
     float width = (place.width - (float)(GAP * (count - 1))) / (float)count;
     bool isChanged = false;
     for (int i = 0; i < count; i++)
     {
         Rectangle box = {place.x + ((float)i * (width + GAP)), place.y, width, place.height};
-        isChanged = numberBox(box, &numbers[i], &(NumberRules){limits, step}) || isChanged;
+        isChanged =
+            numberBox(box, names != NULL ? names[i] : NULL, &numbers[i], &(NumberRules){limits, step}) || isChanged;
     }
     return isChanged;
 }
@@ -1011,7 +1056,12 @@ static bool showField(const PrayField *field, void *value)
     switch (field->kind)
     {
     case PRAY_FIELD_KIND_FLOAT:
-        return prayUiNumbers(label, value, prayFieldNumberCount(field), field->limits, field->step);
+        return prayUiNamedNumbers(label,
+                                  value,
+                                  field->numberNames,
+                                  prayFieldNumberCount(field),
+                                  field->limits,
+                                  field->step);
     case PRAY_FIELD_KIND_INT:
         return prayUiInt(label, value, field->limits);
     case PRAY_FIELD_KIND_BOOL:

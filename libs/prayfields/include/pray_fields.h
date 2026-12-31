@@ -79,6 +79,7 @@ typedef struct
     const char *label; // In a panel. Made from the name if it is missing.
     float step;        // In a panel, how much dragging over a pixel changes. 0 picks one.
     const char *hint;
+    const char *const *numberNames; // In a panel, one for each number in a row, such as "X"
 } PrayField;
 
 typedef struct

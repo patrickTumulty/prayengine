@@ -29,10 +29,12 @@ typedef struct
     bool hasOutline;
 } Block;
 
+static const char *const AXIS_NAMES[] = {"X", "Y", "Z"};
+
 static const PrayField BLOCK_FIELDS[] = {
     PRAY_FIELD_TEXT(Block, name, .text = "Block"),
-    PRAY_FIELD_FLOATS(Block, position, .numbers = {0, 0.5f, 0}, .step = 0.05f),
-    PRAY_FIELD_FLOATS(Block, size, .numbers = {1, 1, 1}, .limits = PRAY_RANGE(0.1f, 20)),
+    PRAY_FIELD_FLOATS(Block, position, .numbers = {0, 0.5f, 0}, .step = 0.05f, .numberNames = AXIS_NAMES),
+    PRAY_FIELD_FLOATS(Block, size, .numbers = {1, 1, 1}, .limits = PRAY_RANGE(0.1f, 20), .numberNames = AXIS_NAMES),
     PRAY_FIELD_COLOR(Block, color, .numbers = {230, 150, 70}),
     PRAY_FIELD_BOOL(Block, hasOutline, .label = "outline", .numbers = {true}),
 };
