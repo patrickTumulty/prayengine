@@ -29,6 +29,22 @@
  * Everything returns true in the frame in which it was clicked or changed.
  */
 
+typedef enum
+{
+    PRAY_UI_CORNERS_DEFAULT, // Slightly rounded, whatever the radii are
+    PRAY_UI_CORNERS_SQUARE,  // The same
+    PRAY_UI_CORNERS_ROUNDED, // By the radius of each corner
+} PrayUiCornerShape;
+
+// In units of the layout. A corner with a radius of 0 is square, and radii that don't fit into something get smaller.
+typedef struct
+{
+    float topLeft;
+    float topRight;
+    float bottomRight;
+    float bottomLeft;
+} PrayUiCornerRadii;
+
 typedef struct
 {
     Color panel;
@@ -38,6 +54,10 @@ typedef struct
     Color border;
     Color text;
     Color dimText;
+    // These can be left at 0
+    Color onAccent; // Text and check marks on the accent, for one that is too bright for the text. 0 is like text.
+    PrayUiCornerShape cornerShape;
+    PrayUiCornerRadii cornerRadii; // Only for PRAY_UI_CORNERS_ROUNDED
 } PrayUiTheme;
 
 // Everything can be left at 0
