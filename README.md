@@ -145,7 +145,7 @@ Call `prayInputUpdate` once per frame. It also notices whether the player uses t
 
 ## Panels and Editors
 
-`pray_ui.h` is a layer over raygui for tools, editors and settings: panels that scroll, rows, lists, numbers to drag or type, colors and dialogs. While the mouse or the keyboard belongs to the UI, actions stay quiet, so a click on a panel doesn't also select what is behind it. Colors come from a `PrayUiTheme`, and `fontPath` in `PrayUiOptions` replaces raylib's font.
+`pray_ui.h` is a layer over raygui for tools, editors and settings: panels that scroll, rows, lists, numbers to drag or type, colors and dialogs. While the mouse or the keyboard belongs to the UI, actions stay quiet, so a click on a panel doesn't also select what is behind it. Colors and the roundness of corners come from a `PrayUiTheme`, and `fontPath` in `PrayUiOptions` replaces raylib's font.
 
 To edit things in a scene, there is `pray_fly_camera.h`, `pray_picking.h` to find what is under the mouse, `pray_gizmo.h` with handles to move, turn and scale, and `undo_history.h`, which remembers any block of memory. The **block builder** puts all of this together in one file:
 

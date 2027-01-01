@@ -38,6 +38,9 @@ typedef struct
     Color border;
     Color text;
     Color dimText;
+    // These can be left at 0
+    Color onAccent;     // Text and check marks on the accent, for one that is too bright for the text. 0 is like text.
+    float cornerRadius; // In units of the layout. 0 is 3, and a negative one makes square corners.
 } PrayUiTheme;
 
 // Everything can be left at 0

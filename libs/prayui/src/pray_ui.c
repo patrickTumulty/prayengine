@@ -14,7 +14,7 @@
 #define PADDING 6
 #define TITLE_HEIGHT 20
 #define LINE_HEIGHT 15
-#define CORNER_RADIUS 3
+#define CORNER_RADIUS_DEFAULT 3
 #define CLICK_DISTANCE 3 // Moving the mouse farther while it is pressed is a drag
 #define BUTTON_GAP 1     // Between a value and the buttons that change it
 #define LABEL_SHARE 0.4f
@@ -82,6 +82,16 @@ static UiContext ui = {0};
 
 // ---------------------------------------------------------------- Setup
 
+static PrayUiTheme withDefaults(PrayUiTheme theme)
+{
+    if (theme.onAccent.a == 0)
+    {
+        theme.onAccent = theme.text;
+    }
+    theme.cornerRadius = theme.cornerRadius == 0 ? CORNER_RADIUS_DEFAULT : fmaxf(theme.cornerRadius, 0);
+    return theme;
+}
+
 static void applyTheme(const PrayUiTheme *theme)
 {
     GuiLoadStyleDefault();
@@ -97,7 +107,7 @@ static void applyTheme(const PrayUiTheme *theme)
     } STATES[] = {
         {BORDER_COLOR_NORMAL, BASE_COLOR_NORMAL, TEXT_COLOR_NORMAL, theme->control, theme->text},
         {BORDER_COLOR_FOCUSED, BASE_COLOR_FOCUSED, TEXT_COLOR_FOCUSED, theme->hovered, theme->text},
-        {BORDER_COLOR_PRESSED, BASE_COLOR_PRESSED, TEXT_COLOR_PRESSED, theme->accent, theme->text},
+        {BORDER_COLOR_PRESSED, BASE_COLOR_PRESSED, TEXT_COLOR_PRESSED, theme->accent, theme->onAccent},
         {BORDER_COLOR_DISABLED, BASE_COLOR_DISABLED, TEXT_COLOR_DISABLED, theme->panel, theme->dimText},
     };
     for (int control = DEFAULT; control <= STATUSBAR; control++)
@@ -112,6 +122,7 @@ static void applyTheme(const PrayUiTheme *theme)
     // The box around it is drawn here, because raygui has no round corners
     GuiSetStyle(TEXTBOX, BORDER_WIDTH, 0);
     GuiSetStyle(TEXTBOX, BASE_COLOR_PRESSED, ColorToInt(BLANK));
+    GuiSetStyle(TEXTBOX, TEXT_COLOR_PRESSED, ColorToInt(theme->text)); // That box isn't filled with the accent
     GuiSetStyle(COLORPICKER, BORDER_WIDTH, 0);
 }
 
@@ -170,7 +181,7 @@ void prayUiInit(PrayUiOptions options)
 {
     const float LAYOUT_WIDTH = 960;
     const float LAYOUT_HEIGHT = 540;
-    ui = (UiContext){.options = options, .theme = options.theme != NULL ? *options.theme : DARK};
+    ui = (UiContext){.options = options, .theme = withDefaults(options.theme != NULL ? *options.theme : DARK)};
     ui.options.layoutWidth = options.layoutWidth > 0 ? options.layoutWidth : LAYOUT_WIDTH;
     ui.options.layoutHeight = options.layoutHeight > 0 ? options.layoutHeight : LAYOUT_HEIGHT;
     applyTheme(&ui.theme);
@@ -351,8 +362,8 @@ static void drawRoundedBox(Rectangle place, Color fill)
                         outside.y + border,
                         outside.width - (2 * border),
                         outside.height - (2 * border)};
-    fillRounded(outside, CORNER_RADIUS, ui.theme.border);
-    fillRounded(inside, CORNER_RADIUS - border, fill);
+    fillRounded(outside, ui.theme.cornerRadius, ui.theme.border);
+    fillRounded(inside, fmaxf(ui.theme.cornerRadius - border, 0), fill);
 }
 
 static float textWidth(const char *text)
@@ -607,13 +618,10 @@ static bool isClickedIn(Rectangle place)
 
 static bool drawButton(Rectangle place, const char *text, bool isOn)
 {
-    Color color = isOn ? ui.theme.accent : ui.theme.control;
-    if (!isOn && isHovered(place))
-    {
-        color = IsMouseButtonDown(MOUSE_BUTTON_LEFT) ? ui.theme.accent : ui.theme.hovered;
-    }
-    drawRoundedBox(place, color);
-    drawTextIn(place, text, ALIGN_CENTER, ui.theme.text);
+    bool isOver = isHovered(place);
+    bool isAccent = isOn || (isOver && IsMouseButtonDown(MOUSE_BUTTON_LEFT));
+    drawRoundedBox(place, isAccent ? ui.theme.accent : (isOver ? ui.theme.hovered : ui.theme.control));
+    drawTextIn(place, text, ALIGN_CENTER, isAccent ? ui.theme.onAccent : ui.theme.text);
     return isClickedIn(place);
 }
 
@@ -646,12 +654,14 @@ bool prayUiItem(const char *text, bool isSelected)
     bool isOver = isHovered(place);
     if (isSelected || isOver)
     {
-        fillRounded(rectangleToWholePixels(place), CORNER_RADIUS, isSelected ? ui.theme.accent : ui.theme.hovered);
+        fillRounded(rectangleToWholePixels(place),
+                    ui.theme.cornerRadius,
+                    isSelected ? ui.theme.accent : ui.theme.hovered);
     }
     drawTextIn((Rectangle){place.x + GAP, place.y, place.width - (2 * GAP), place.height},
                text,
                ALIGN_LEFT,
-               ui.theme.text);
+               isSelected ? ui.theme.onAccent : ui.theme.text);
     return isOver && IsMouseButtonPressed(MOUSE_BUTTON_LEFT);
 }
 
@@ -667,8 +677,8 @@ bool prayUiCheckbox(const char *label, bool *isChecked)
     {
         const float THICKNESS = 1.5f;
         Vector2 corner = {box.x + (0.43f * SIZE), box.y + (0.71f * SIZE)};
-        DrawLineEx((Vector2){box.x + (0.24f * SIZE), box.y + (0.52f * SIZE)}, corner, THICKNESS, ui.theme.text);
-        DrawLineEx(corner, (Vector2){box.x + (0.77f * SIZE), box.y + (0.3f * SIZE)}, THICKNESS, ui.theme.text);
+        DrawLineEx((Vector2){box.x + (0.24f * SIZE), box.y + (0.52f * SIZE)}, corner, THICKNESS, ui.theme.onAccent);
+        DrawLineEx(corner, (Vector2){box.x + (0.77f * SIZE), box.y + (0.3f * SIZE)}, THICKNESS, ui.theme.onAccent);
     }
     return isClicked;
 }
@@ -753,7 +763,7 @@ static void drawBox(Rectangle place, const char *text, bool isActive)
     drawTextIn((Rectangle){place.x + GAP + 1, place.y, place.width - (2 * GAP), place.height},
                text,
                ALIGN_LEFT,
-               ui.theme.text);
+               isActive ? ui.theme.onAccent : ui.theme.text);
 }
 
 bool prayUiTextField(const char *label, char *text, int size)
@@ -857,11 +867,11 @@ static void drawNumber(Rectangle place, const char *name, float number, bool isA
     const float NAME_GAP = 3;
     drawBox(place, "", isActive);
     Rectangle inside = {place.x + NAME_GAP, place.y, place.width - (2 * NAME_GAP), place.height};
-    drawTextIn(inside, name, ALIGN_LEFT, isActive ? ui.theme.text : ui.theme.dimText);
+    drawTextIn(inside, name, ALIGN_LEFT, isActive ? ui.theme.onAccent : ui.theme.dimText);
     float nameWidth = textWidth(name) + NAME_GAP;
     inside.x += nameWidth;
     inside.width -= nameWidth;
-    drawTextIn(inside, formatNumber(number), ALIGN_LEFT, ui.theme.text);
+    drawTextIn(inside, formatNumber(number), ALIGN_LEFT, isActive ? ui.theme.onAccent : ui.theme.text);
 }
 
 /**
