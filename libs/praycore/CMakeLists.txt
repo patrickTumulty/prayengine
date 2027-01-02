@@ -32,6 +32,7 @@ if(BUILD_TESTS)
         tests/time_tests.c
         tests/reversed_depth_tests.c
         tests/plugin_tests.c
+        tests/stats_overlay_tests.c
     )
     add_test(NAME ${PROJECT_NAME}_test COMMAND ${PROJECT_NAME}_test)
 

@@ -2,6 +2,7 @@
 #ifndef PRAY_STATS_OVERLAY_H
 #define PRAY_STATS_OVERLAY_H
 
+#include "pray_plugin.h"
 #include "pray_system.h"
 #include "raylib.h"
 
@@ -27,13 +28,29 @@ typedef struct
     int targetFps;       // For the line and the colors in the graph. 0 is 60
 } StatsOverlayOptions;
 
-/*
- * Adds a system that shows the results of praystats.h. Register it last, so
- * that it is drawn on top:
+/**
+ * @brief Shows the results of praystats.h in every scene. Register it after all other plugins, so that it is drawn on
+ * top:
+ *
+ * prayEngineRegisterPlugin(prayStatsOverlayPlugin((StatsOverlayOptions){.toggleKey = KEY_F3}));
+ *
+ * It stays shown or hidden when the scene changes. Nothing is measured while it is hidden. There is only one overlay,
+ * so a game uses either this or prayRegisterStatsOverlay.
+ *
+ * @param[in] options the keys, the place and the look of the overlay
+ * @return the plugin, for prayEngineRegisterPlugin
+ */
+PrayPlugin prayStatsOverlayPlugin(StatsOverlayOptions options);
+
+/**
+ * @brief Shows the results of praystats.h in one scene. Register it last, so that it is drawn on top:
  *
  * prayRegisterStatsOverlay(systems, (StatsOverlayOptions){.toggleKey = KEY_F3});
  *
  * Nothing is measured while it is hidden.
+ *
+ * @param[in] context the systems of the scene
+ * @param[in] options the keys, the place and the look of the overlay
  */
 void prayRegisterStatsOverlay(SystemsContext *context, StatsOverlayOptions options);
 

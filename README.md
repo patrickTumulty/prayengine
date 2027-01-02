@@ -185,7 +185,13 @@ The vignette of the block builder is a plugin like that.
 
 ## Performance Stats
 
-An optional overlay shows how long everything takes: the frame rate, how long a frame takes to process, a graph of the last frames to spot spikes with, CPU and GPU times for every system, draw calls, triangles and entities. Register it last, so that it is drawn on top:
+An optional overlay shows how long everything takes: the frame rate, how long a frame takes to process, a graph of the last frames to spot spikes with, CPU and GPU times for every system, draw calls, triangles and entities. It is a plugin, so it works in every scene. Register it after all other plugins, so that it is drawn on top:
+
+```c
+prayEngineRegisterPlugin(prayStatsOverlayPlugin((StatsOverlayOptions){.toggleKey = KEY_F3}));
+```
+
+It stays shown or hidden when the scene changes. To have it in one scene only, register it as the last system of that scene instead:
 
 ```c
 prayRegisterStatsOverlay(systems, (StatsOverlayOptions){.toggleKey = KEY_F3});
