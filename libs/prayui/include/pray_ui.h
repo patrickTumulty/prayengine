@@ -74,17 +74,23 @@ typedef struct
 // The window has to exist already. Corners are only smooth in one with FLAG_MSAA_4X_HINT.
 void prayUiInit(PrayUiOptions options);
 void prayUiDestroy(void);
+// For a part of a program with a look of its own. Not between prayUiBegin and prayUiEnd. NULL for the dark one.
+void prayUiSetTheme(const PrayUiTheme *theme);
 
-// Call at the start of gameUpdate. Actions of pray_input.h don't see what the UI is using.
+// Call at the start of gameUpdate, once per frame for everything that draws a UI. Actions of pray_input.h don't see
+// what the UI is using.
 void prayUiUpdate(void);
 // Whether the mouse is over a panel, or was pressed there and is still down
 bool prayUiWantsMouse(void);
 // Whether something is being typed, or a dialog is open
 bool prayUiWantsKeyboard(void);
+// Whether a panel is in the way there, for what a game draws without prayui. In pixels of the window.
+bool prayUiCovers(Rectangle place);
 // Whether a value is being dragged or typed, so that it may change again. Undo can wait for the end of it.
 bool prayUiIsBusy(void);
 
-// Between these, positions and sizes are in units of the layout
+// Between these, positions and sizes are in units of the layout. Parts of a program that don't know each other can each
+// have a pair in the same frame. What is drawn later is on top, and gets the mouse first.
 void prayUiBegin(void);
 void prayUiEnd(void);
 float prayUiWidth(void);
