@@ -1,4 +1,5 @@
 #include "pray_frame_target.h"
+#include "pray_full_screen.h"
 
 #if defined(GRAPHICS_API_OPENGL_33) || defined(GRAPHICS_API_OPENGL_43)
 
@@ -20,7 +21,63 @@ typedef struct
     int height;
 } FrameTarget;
 
+// For shaders, see pray_full_screen.h
+typedef struct
+{
+    GLuint framebuffer;
+    Texture2D texture;
+} FrameCopy;
+
 static FrameTarget target = {0};
+static FrameCopy copy = {0};
+
+static void deleteCopy(void)
+{
+    glDeleteFramebuffers(1, &copy.framebuffer);
+    glDeleteTextures(1, &copy.texture.id);
+    copy = (FrameCopy){0};
+}
+
+// Smoothed buffers can only be copied to one of the same format on some drivers
+static void createCopy(int width, int height)
+{
+    deleteCopy();
+    PixelFormat format =
+        target.colorFormat == GL_RGBA8 ? PIXELFORMAT_UNCOMPRESSED_R8G8B8A8 : PIXELFORMAT_UNCOMPRESSED_R8G8B8;
+    copy.texture = (Texture2D){
+        .id = rlLoadTexture(NULL, width, height, format, 1),
+        .width = width,
+        .height = height,
+        .mipmaps = 1,
+        .format = format,
+    };
+    SetTextureWrap(copy.texture, TEXTURE_WRAP_CLAMP);
+    glGenFramebuffers(1, &copy.framebuffer);
+    glBindFramebuffer(GL_FRAMEBUFFER, copy.framebuffer);
+    glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, copy.texture.id, 0);
+    if (glCheckFramebufferStatus(GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE)
+    {
+        lfLogError("Unable to create a texture of %dx%d for a copy of the frame", width, height);
+    }
+}
+
+Texture2D prayFrameCopy(void)
+{
+    rlDrawRenderBatchActive();
+    GLint drawn = 0;
+    glGetIntegerv(GL_DRAW_FRAMEBUFFER_BINDING, &drawn);
+    int width = GetRenderWidth();
+    int height = GetRenderHeight();
+    if (width != copy.texture.width || height != copy.texture.height)
+    {
+        createCopy(width, height);
+    }
+    glBindFramebuffer(GL_READ_FRAMEBUFFER, (GLuint)drawn);
+    glBindFramebuffer(GL_DRAW_FRAMEBUFFER, copy.framebuffer);
+    glBlitFramebuffer(0, 0, width, height, 0, 0, width, height, GL_COLOR_BUFFER_BIT, GL_NEAREST);
+    glBindFramebuffer(GL_FRAMEBUFFER, (GLuint)drawn);
+    return copy.texture;
+}
 
 static void deleteBuffers(void)
 {
@@ -109,6 +166,7 @@ void prayFrameTargetInit(void)
 void prayFrameTargetDestroy(void)
 {
     deleteBuffers();
+    deleteCopy();
     target = (FrameTarget){0};
 }
 
@@ -163,6 +221,11 @@ void prayFrameTargetEnd(void)
 
 #else
 
+Texture2D prayFrameCopy(void)
+{
+    return (Texture2D){0};
+}
+
 void prayFrameTargetInit(void)
 {
 }
@@ -196,3 +259,16 @@ void prayFrameTargetEnd(void)
 }
 
 #endif
+
+void prayDrawFullScreen(Texture2D picture, Shader shader)
+{
+    if (picture.id == 0)
+    {
+        return;
+    }
+    Rectangle all = {0, 0, (float)picture.width, (float)-picture.height}; // OpenGL starts at the bottom
+    Rectangle window = {0, 0, (float)GetScreenWidth(), (float)GetScreenHeight()};
+    BeginShaderMode(shader);
+    DrawTexturePro(picture, all, window, (Vector2){0, 0}, 0, WHITE);
+    EndShaderMode();
+}

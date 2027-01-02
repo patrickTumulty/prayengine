@@ -7,6 +7,8 @@
 #include "pray_frame_target.h"
 #include "pray_globals.h"
 #include "pray_gpu_stats.h"
+#include "pray_input.h"
+#include "pray_plugins.h"
 #include "pray_reversed_depth.h"
 #include "pray_scene.h"
 #include "pray_system.h"
@@ -51,6 +53,12 @@ static void updateEngineStats(void)
 #endif
 }
 
+static void runWorldSpace(Scene *scene)
+{
+    praySystemsRunRenderUpdateWorldSpace(&scene->systemsContext);
+    praySystemsRunRenderUpdateWorldSpace(prayPluginsSystems());
+}
+
 static bool hasReversedDepth(const Scene *scene)
 {
     return scene->mode == SCENE_3D && scene->depthMode == SCENE_DEPTH_REVERSED && prayReversedDepthIsSupported();
@@ -62,12 +70,12 @@ static void drawWorldSpace3D(Scene *scene)
     if (hasReversedDepth(scene))
     {
         prayReversedDepthBegin(camera);
-        praySystemsRunRenderUpdateWorldSpace(&scene->systemsContext);
+        runWorldSpace(scene);
         prayReversedDepthEnd();
         return;
     }
     BeginMode3D(camera);
-    praySystemsRunRenderUpdateWorldSpace(&scene->systemsContext);
+    runWorldSpace(scene);
     EndMode3D();
 }
 
@@ -77,7 +85,7 @@ static void drawWorldSpace(Scene *scene)
     {
     case SCENE_2D:
         BeginMode2D(*prayGetCamera());
-        praySystemsRunRenderUpdateWorldSpace(&scene->systemsContext);
+        runWorldSpace(scene);
         EndMode2D();
         break;
     case SCENE_3D:
@@ -86,13 +94,40 @@ static void drawWorldSpace(Scene *scene)
     }
 }
 
-static void runFixedUpdates(Scene *scene)
+static void runFixedUpdates(Scene *scene, bool isHeld)
 {
-    int steps = prayTimeAdvance(GetFrameTime());
+    int steps = prayTimeAdvance(isHeld ? 0 : GetFrameTime());
     for (int i = 0; i < steps; i++)
     {
         praySystemsRunFixedUpdate(&scene->systemsContext);
+        praySystemsRunFixedUpdate(prayPluginsSystems());
     }
+}
+
+// Plugins go first, so that they can take input from the scene
+static void runUpdates(Scene *scene)
+{
+    prayStatsBegin("Update");
+    prayInputUpdate();
+    praySystemsRunGameUpdate(prayPluginsSystems());
+    bool isHeld = prayPluginsHoldScene();
+    if (!isHeld)
+    {
+        praySystemsRunGameUpdate(&scene->systemsContext);
+    }
+    prayStatsEnd();
+
+    prayStatsBegin("Fixed update");
+    runFixedUpdates(scene, isHeld);
+    prayStatsEnd();
+
+    prayStatsBegin("Late update");
+    if (!isHeld)
+    {
+        praySystemsRunLateUpdate(&scene->systemsContext);
+    }
+    praySystemsRunLateUpdate(prayPluginsSystems());
+    prayStatsEnd();
 }
 
 static void runFrame(Scene *scene)
@@ -100,17 +135,7 @@ static void runFrame(Scene *scene)
     prayStatsFrameBegin();
     prayGpuStatsFrameBegin();
 
-    prayStatsBegin("Update");
-    praySystemsRunGameUpdate(&scene->systemsContext);
-    prayStatsEnd();
-
-    prayStatsBegin("Fixed update");
-    runFixedUpdates(scene);
-    prayStatsEnd();
-
-    prayStatsBegin("Late update");
-    praySystemsRunLateUpdate(&scene->systemsContext);
-    prayStatsEnd();
+    runUpdates(scene);
 
     BeginDrawing();
 
@@ -118,6 +143,7 @@ static void runFrame(Scene *scene)
 
     prayStatsBeginGpu("Prepare drawing");
     praySystemsRunRenderPrepare(&scene->systemsContext);
+    praySystemsRunRenderPrepare(prayPluginsSystems());
     prayStatsEnd();
 
     bool usesTarget = prayFrameTargetIsSupported() && (prayFrameTargetGetSamples() > 0 || hasReversedDepth(scene));
@@ -130,8 +156,16 @@ static void runFrame(Scene *scene)
     drawWorldSpace(scene);
     prayStatsEnd();
 
+    if (prayPluginsHavePostProcess())
+    {
+        prayStatsBeginGpu("Post process");
+        prayPluginsRunPostProcess();
+        prayStatsEnd();
+    }
+
     prayStatsBeginGpu("Draw screen");
     praySystemsRunRenderUpdateScreenSpace(&scene->systemsContext);
+    praySystemsRunRenderUpdateScreenSpace(prayPluginsSystems());
     prayStatsEnd();
 
     if (usesTarget)
@@ -172,10 +206,14 @@ static void prayEngineRunScene(Scene *scene)
 
     praySystemsRunStart(&scene->systemsContext);
 
+    prayPluginsEnterScene(scene);
+
     while (engineContext.sceneLoopRunning && !WindowShouldClose())
     {
         runFrame(scene);
     }
+
+    prayPluginsLeaveScene();
 
     praySystemsRunStop(&scene->systemsContext);
 
@@ -199,6 +237,7 @@ void prayEngineRun(void)
     lfLogInfo("** Pray Engine Starting");
 
     engineContext.engineLoopRunning = true;
+    prayPluginsInit();
 
     while (engineContext.engineLoopRunning && !WindowShouldClose())
     {
@@ -212,6 +251,7 @@ void prayEngineRun(void)
         }
     }
 
+    prayPluginsDestroy();
     prayFrameTargetDestroy();
     prayGpuStatsDestroy();
     CloseWindow();
@@ -252,6 +292,11 @@ void prayEngineInitWithSize(char *windowTitle, int width, int height)
 void prayEngineSetAntialiasing(int samples)
 {
     prayFrameTargetSetSamples(samples);
+}
+
+rc_t prayEngineRegisterPlugin(PrayPlugin plugin)
+{
+    return prayPluginsAdd(plugin);
 }
 
 void prayEngineDestroy(void)

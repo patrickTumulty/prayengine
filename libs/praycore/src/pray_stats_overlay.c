@@ -2,6 +2,7 @@
 #include "pray_stats_overlay.h"
 #include "common_utils.h"
 #include "pray_gpu_stats.h"
+#include "pray_input.h"
 #include "praystats.h"
 #include <math.h>
 #include <string.h>
@@ -469,13 +470,41 @@ static float nextWindow(void)
     return WINDOWS[0];
 }
 
+enum
+{
+    ACTION_TOGGLE,
+    ACTION_WINDOW,
+    ACTION_COUNT,
+};
+
+static PrayAction actions[ACTION_COUNT] = {
+    [ACTION_TOGGLE] = {.name = "toggle", .label = "Performance stats"},
+    [ACTION_WINDOW] = {.name = "window", .label = "Time shown in the stats"},
+};
+static PrayInputMapId inputMap = 0;
+
+static void bind(PrayAction *action, KeyboardKey key)
+{
+    action->bindings[0] = key != KEY_NULL ? (PrayBinding)PRAY_KEY(key) : (PrayBinding){0};
+}
+
+static void overlaySystemInit(void)
+{
+    inputMap = prayInputRegister((PrayInputMap){"Stats overlay", actions, ACTION_COUNT, PRAY_INPUT_PLUGIN});
+}
+
+static void overlaySystemDestroy(void)
+{
+    prayInputUnregister(inputMap);
+}
+
 static void overlaySystemUpdate(void)
 {
-    if (options.toggleKey != KEY_NULL && IsKeyPressed(options.toggleKey))
+    if (prayActionPressed(&actions[ACTION_TOGGLE]))
     {
         prayStatsSetEnabled(!prayStatsIsEnabled());
     }
-    if (options.windowKey != KEY_NULL && prayStatsIsEnabled() && IsKeyPressed(options.windowKey))
+    if (prayStatsIsEnabled() && prayActionPressed(&actions[ACTION_WINDOW]))
     {
         prayStatsSetWindow(nextWindow());
     }
@@ -504,11 +533,14 @@ static void overlaySystemRender(void)
 void prayStatsOverlaySetToggleKey(KeyboardKey key)
 {
     options.toggleKey = key;
+    bind(&actions[ACTION_TOGGLE], key);
 }
 
 void prayRegisterStatsOverlay(SystemsContext *context, StatsOverlayOptions overlayOptions)
 {
     options = overlayOptions;
+    bind(&actions[ACTION_TOGGLE], options.toggleKey);
+    bind(&actions[ACTION_WINDOW], options.windowKey);
     prayStatsSetWindow(options.windowSeconds > 0 ? options.windowSeconds : PRAY_STATS_DEFAULT_WINDOW);
     if (options.startsVisible)
     {
@@ -517,6 +549,8 @@ void prayRegisterStatsOverlay(SystemsContext *context, StatsOverlayOptions overl
     praySystemsRegister(context,
                         (System){
                             .name = "Stats overlay",
+                            .init = overlaySystemInit,
+                            .destroy = overlaySystemDestroy,
                             .gameUpdate = overlaySystemUpdate,
                             .renderUpdateScreenSpace = overlaySystemRender,
                         });

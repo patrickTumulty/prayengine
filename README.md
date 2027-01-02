@@ -141,17 +141,47 @@ static const PrayAction JUMP = {"jump", {PRAY_KEY(KEY_SPACE), PRAY_PAD(GAMEPAD_B
 if (prayActionPressed(&JUMP)) jump();
 ```
 
-Call `prayInputUpdate` once per frame. It also notices whether the player uses the keyboard or a gamepad, so that `prayActionHint` can name the right button.
+The engine notices whether the player uses the keyboard or a gamepad, so that `prayActionHint` can name the right button. Sticks and triggers can be bound too, with `PRAY_PAD_AXIS`, and `prayActionAmount` says how far they are pressed.
+
+Register each list of actions while it is in use:
+
+```c
+PrayInputMapId map = prayInputRegister((PrayInputMap){"Level", actions, ACTION_COUNT, PRAY_INPUT_SCENE});
+prayInputSetActive(map, !isMenuOpen);
+prayInputUnregister(map);
+```
+
+Then the engine knows all keys that are in use. If two active maps have the same one, only the map in the higher layer gets it, or within a layer the one that was registered first, and the log names both. `prayInputMapAt` lists the active maps, to show players what every key does, and `prayInputFindConflicts` is for a screen where they choose keys.
 
 ## Panels and Editors
 
-`pray_ui.h` is a layer over raygui for tools, editors and settings: panels that scroll, rows, lists, numbers to drag or type, colors and dialogs. While the mouse or the keyboard belongs to the UI, actions stay quiet, so a click on a panel doesn't also select what is behind it. Colors and the shape of corners come from a `PrayUiTheme`, and `fontPath` in `PrayUiOptions` replaces raylib's font.
+`pray_ui.h` is a layer over raygui for tools, editors and settings: panels that scroll, rows, lists, numbers to drag or type, colors and dialogs. While the mouse or the keyboard belongs to the UI, actions stay quiet, so a click on a panel doesn't also select what is behind it. Colors and the shape of corners come from a `PrayUiTheme`, and `fontPath` in `PrayUiOptions` replaces raylib's font. `prayUiSetTheme` changes the look later. Several parts of a program can each draw a UI in the same frame, such as a scene and a plugin, and what is drawn last is on top.
 
 To edit things in a scene, there is `pray_fly_camera.h`, `pray_picking.h` to find what is under the mouse, `pray_gizmo.h` with handles to move, turn and scale, and `undo_history.h`, which remembers any block of memory. The **block builder** puts all of this together in one file:
 
 ```sh
 build/examples/block_builder
 ```
+
+## Plugins
+
+A plugin works in all scenes without them knowing about it, such as a console, a panel for developers, or effects over the picture. It has the callbacks of a system, a list of actions, and some of its own:
+
+```c
+prayEngineRegisterPlugin((PrayPlugin){
+    .system = {.name = "Console", .gameUpdate = update, .renderUpdateScreenSpace = draw},
+    .input = {"Console", actions, ACTION_COUNT},
+    .holdsScene = isOpen, // The scene stands still meanwhile
+});
+```
+
+Plugins update before the scene and draw after it. `isWanted` picks the scenes that they are in. `renderPostProcess` runs between the world and the UI, for shaders over the whole picture, which `pray_full_screen.h` makes short:
+
+```c
+prayDrawFullScreen(prayFrameCopy(), vignetteShader);
+```
+
+The vignette of the block builder is a plugin like that.
 
 ## Performance Stats
 

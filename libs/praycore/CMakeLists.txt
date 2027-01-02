@@ -14,12 +14,13 @@ file(GLOB SOURCES
     src/pray_gpu_stats.c
     src/pray_stats_overlay.c
     src/pray_frame_target.c
+    src/pray_plugins.c
     src/pray_reversed_depth.c
 )
 
 add_library(${PROJECT_NAME} STATIC ${SOURCES})
 target_include_directories(${PROJECT_NAME} PUBLIC include)
-target_link_libraries(${PROJECT_NAME} PUBLIC raylib common prayecs praystats)
+target_link_libraries(${PROJECT_NAME} PUBLIC raylib common prayecs praystats prayinput)
 # The OpenGL functions that raylib has loaded, for what it has no functions of its own
 target_include_directories(${PROJECT_NAME} SYSTEM PRIVATE ${EXTERN_DIR}/raylib/src/external)
 
@@ -30,6 +31,7 @@ if(BUILD_TESTS)
         tests/entity_tests.c
         tests/time_tests.c
         tests/reversed_depth_tests.c
+        tests/plugin_tests.c
     )
     add_test(NAME ${PROJECT_NAME}_test COMMAND ${PROJECT_NAME}_test)
 
