@@ -488,12 +488,17 @@ static void bind(PrayAction *action, KeyboardKey key)
     action->bindings[0] = key != KEY_NULL ? (PrayBinding)PRAY_KEY(key) : (PrayBinding){0};
 }
 
-static void overlaySystemInit(void)
+static PrayInputMap overlayInputMap(void)
 {
-    inputMap = prayInputRegister((PrayInputMap){"Stats overlay", actions, ACTION_COUNT, PRAY_INPUT_PLUGIN});
+    return (PrayInputMap){"Stats overlay", actions, ACTION_COUNT, PRAY_INPUT_PLUGIN};
 }
 
-static void overlaySystemDestroy(void)
+static void registerInput(void)
+{
+    inputMap = prayInputRegister(overlayInputMap());
+}
+
+static void unregisterInput(void)
 {
     prayInputUnregister(inputMap);
 }
@@ -536,7 +541,7 @@ void prayStatsOverlaySetToggleKey(KeyboardKey key)
     bind(&actions[ACTION_TOGGLE], key);
 }
 
-void prayRegisterStatsOverlay(SystemsContext *context, StatsOverlayOptions overlayOptions)
+static void applyOptions(StatsOverlayOptions overlayOptions)
 {
     options = overlayOptions;
     bind(&actions[ACTION_TOGGLE], options.toggleKey);
@@ -546,12 +551,29 @@ void prayRegisterStatsOverlay(SystemsContext *context, StatsOverlayOptions overl
     {
         prayStatsSetEnabled(true);
     }
-    praySystemsRegister(context,
-                        (System){
-                            .name = "Stats overlay",
-                            .init = overlaySystemInit,
-                            .destroy = overlaySystemDestroy,
-                            .gameUpdate = overlaySystemUpdate,
-                            .renderUpdateScreenSpace = overlaySystemRender,
-                        });
+}
+
+static System overlaySystem(void)
+{
+    return (System){
+        .name = "Stats overlay",
+        .gameUpdate = overlaySystemUpdate,
+        .renderUpdateScreenSpace = overlaySystemRender,
+    };
+}
+
+PrayPlugin prayStatsOverlayPlugin(StatsOverlayOptions overlayOptions)
+{
+    applyOptions(overlayOptions);
+    return (PrayPlugin){.system = overlaySystem(), .input = overlayInputMap()};
+}
+
+void prayRegisterStatsOverlay(SystemsContext *context, StatsOverlayOptions overlayOptions)
+{
+    applyOptions(overlayOptions);
+    System system = overlaySystem();
+    // The engine does this for the plugin
+    system.init = registerInput;
+    system.destroy = unregisterInput;
+    praySystemsRegister(context, system);
 }
