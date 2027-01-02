@@ -5,6 +5,7 @@ project(prayinput)
 add_library(${PROJECT_NAME} STATIC
     src/pray_input.c
     src/pray_bindings.c
+    src/pray_input_maps.c
 )
 target_include_directories(${PROJECT_NAME} PUBLIC include)
 # raylib has GLFW built in, but not its header in the public ones

@@ -103,6 +103,19 @@ static const CodeName PAD_BUTTONS[] = {
     {GAMEPAD_BUTTON_RIGHT_THUMB, "Pad right stick"},
 };
 
+static const CodeName AXES[] = {
+    {PRAY_LEFT_STICK_LEFT, "Pad left stick left"},
+    {PRAY_LEFT_STICK_RIGHT, "Pad left stick right"},
+    {PRAY_LEFT_STICK_UP, "Pad left stick up"},
+    {PRAY_LEFT_STICK_DOWN, "Pad left stick down"},
+    {PRAY_RIGHT_STICK_LEFT, "Pad right stick left"},
+    {PRAY_RIGHT_STICK_RIGHT, "Pad right stick right"},
+    {PRAY_RIGHT_STICK_UP, "Pad right stick up"},
+    {PRAY_RIGHT_STICK_DOWN, "Pad right stick down"},
+    {PRAY_LEFT_TRIGGER, "Pad left trigger"},
+    {PRAY_RIGHT_TRIGGER, "Pad right trigger"},
+};
+
 static const struct
 {
     int modifier;
@@ -164,6 +177,9 @@ const char *prayBindingText(PrayBinding binding)
     case PRAY_BINDING_GAMEPAD:
         name = findName(PAD_BUTTONS, COUNT_OF(PAD_BUTTONS), binding.code);
         break;
+    case PRAY_BINDING_AXIS:
+        name = findName(AXES, COUNT_OF(AXES), binding.code);
+        break;
     case PRAY_BINDING_NONE:
         break;
     }
@@ -214,6 +230,11 @@ bool prayBindingFromText(const char *text, PrayBinding *binding)
         binding->kind = PRAY_BINDING_GAMEPAD;
         return true;
     }
+    if (binding->modifiers == 0 && findCode(AXES, COUNT_OF(AXES), text, &binding->code))
+    {
+        binding->kind = PRAY_BINDING_AXIS;
+        return true;
+    }
     *binding = (PrayBinding){0};
     return false;
 }
@@ -224,7 +245,8 @@ const char *prayActionHint(const PrayAction *action)
     for (int i = 0; i < PRAY_ACTION_MAX_BINDINGS; i++)
     {
         PrayBindingKind kind = action->bindings[i].kind;
-        if (kind != PRAY_BINDING_NONE && (kind == PRAY_BINDING_GAMEPAD) == isForGamepad)
+        bool isOfGamepad = kind == PRAY_BINDING_GAMEPAD || kind == PRAY_BINDING_AXIS;
+        if (kind != PRAY_BINDING_NONE && isOfGamepad == isForGamepad)
         {
             return prayBindingText(action->bindings[i]);
         }

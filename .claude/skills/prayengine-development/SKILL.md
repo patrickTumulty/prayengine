@@ -55,8 +55,8 @@ Each one only uses those above it. crox, a submodule, has the base types, array 
 | `prayfields` | Describing the fields of a struct: defaults, limits, TOML | no |
 | `prayecs` | Components, entities, the registry, `System` | no |
 | `praygcdb` | Gamepad mappings | yes |
-| `praycore` | Window, scenes, main loop, cameras, time, default 2D components, stats overlay | yes |
-| `prayinput` | Named actions with bindings, the last device that was used | yes |
+| `prayinput` | Named actions with bindings, which maps of them are in use, the last device that was used | yes |
+| `praycore` | Window, scenes, plugins, main loop, cameras, time, default 2D components, stats overlay | yes |
 | `praytools` | For editors: fly camera, picking with rays, handles | yes |
 | `prayui` | Panels on top of raygui, also made from fields | yes |
 
@@ -93,6 +93,17 @@ purpose, if that makes the engine better.
 - `prayTimeSetScale` in `gameUpdate` affects the same frame.
 - A scene's `init` runs on every visit. When the scene ends, its systems are cleared and all entities are destroyed.
 - A callback that is left out is skipped, and doesn't show up in the stats.
+- Plugins update before the scene and draw after it. `renderPostProcess` is between world space and screen space.
+- While a plugin holds the scene, its `gameUpdate`, `fixedUpdate` and `lateUpdate` don't run, and `prayTimeDelta` is 0.
+- A plugin's `init` and `destroy` run once per program, and its `start` and `stop` with every scene.
+
+**Input**
+
+- `prayInputUpdate` runs at the start of every frame. A second call in the same frame loses presses of sticks and triggers.
+- Of active maps with the same key, the higher layer gets it, and within a layer the one that was registered first.
+- Actions in a map that isn't active are never pressed, even if nothing else uses their keys.
+- `prayInputSetActive` counts from the next frame on, so that the order of calls within a frame doesn't matter.
+- `prayInputCapture` keeps keys from all maps except those in `PRAY_INPUT_UI`.
 
 **Events and timers**
 

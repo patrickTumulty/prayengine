@@ -2,6 +2,7 @@
 #ifndef PRAY_ENGINE_H
 #define PRAY_ENGINE_H
 
+#include "pray_plugin.h"
 #include "pray_scene.h"
 
 void prayEngineLoadScene(Scene *scene, void *sceneParams);
@@ -18,6 +19,8 @@ void prayEngineInitWithSize(char *windowTitle, int width, int height);
  * the window, and BeginTextureMode only works in renderPrepare and in updates.
  */
 void prayEngineSetAntialiasing(int samples);
+// For all scenes, see pray_plugin.h. Call after prayEngineInit and before prayEngineRun.
+rc_t prayEngineRegisterPlugin(PrayPlugin plugin);
 void prayEngineDestroy(void);
 
 #endif // PRAY_ENGINE_H

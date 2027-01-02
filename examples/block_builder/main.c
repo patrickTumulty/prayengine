@@ -1,12 +1,13 @@
 /*
  * A small editor for a scene of blocks. Shows how the parts for editors work together: panels made from fields,
- * actions, the fly camera, picking, handles, undo, and saving.
+ * actions, the fly camera, picking, handles, undo, and saving. The vignette is a plugin: the editor doesn't know it.
  */
 
 #include "pray_camera.h"
 #include "pray_engine.h"
 #include "pray_fields.h"
 #include "pray_fly_camera.h"
+#include "pray_full_screen.h"
 #include "pray_gizmo.h"
 #include "pray_input.h"
 #include "pray_picking.h"
@@ -75,6 +76,7 @@ static Document document;
 static UndoHistory *history;
 static PrayFlyCamera camera;
 static PrayGizmo gizmo;
+static PrayInputMapId inputMap;
 
 static Block *selectedBlock(void)
 {
@@ -111,6 +113,7 @@ static void restore(const void *state)
 static void init(void)
 {
     prayUiInit((PrayUiOptions){0});
+    inputMap = prayInputRegister((PrayInputMap){"Editor", actions, ACTION_COUNT, PRAY_INPUT_SCENE});
     camera = (PrayFlyCamera){.position = {5, 5, 8}, .speed = 6, .fovy = 60};
     prayFlyCameraLookAt(&camera, (Vector3){0});
     memset(&document, 0, sizeof(document));
@@ -121,6 +124,7 @@ static void init(void)
 static void destroy(void)
 {
     history = undoHistoryFree(history);
+    prayInputUnregister(inputMap);
     prayUiDestroy();
 }
 
@@ -177,7 +181,6 @@ static void updateSelection(void)
 static void update(void)
 {
     prayUiUpdate();
-    prayInputUpdate();
     updateCamera();
     updateSelection();
     u64 size;
@@ -266,7 +269,8 @@ static void drawPanels(void)
         }
     }
     prayUiSpace(6);
-    prayUiHint("Hold the right mouse button to look around, and fly with W, A, S and D. Ctrl+Z is undo.");
+    prayUiHint("Hold the right mouse button to look around, and fly with W, A, S and D. Ctrl+Z is undo, and V "
+               "turns the vignette on and off.");
     prayUiPanelEnd();
     prayUiEnd();
 }
@@ -285,11 +289,61 @@ static void initScene(SystemsContext *systems, void *params)
                         });
 }
 
+// ---------------------------------------------------------------- A plugin
+
+static const char *const VIGNETTE_SHADER = "#version 330\n"
+                                           "in vec2 fragTexCoord;\n"
+                                           "uniform sampler2D texture0;\n"
+                                           "out vec4 finalColor;\n"
+                                           "void main()\n"
+                                           "{\n"
+                                           "    float fromMiddle = distance(fragTexCoord, vec2(0.5));\n"
+                                           "    float light = 1.0 - 0.7 * smoothstep(0.3, 0.75, fromMiddle);\n"
+                                           "    finalColor = vec4(texture(texture0, fragTexCoord).rgb * light, 1.0);\n"
+                                           "}\n";
+
+static const PrayAction TOGGLE_VIGNETTE[] = {{"vignette", {PRAY_KEY(KEY_V)}}};
+static Shader vignetteShader;
+static bool isVignetteOn = true;
+
+static void loadVignette(void)
+{
+    vignetteShader = LoadShaderFromMemory(NULL, VIGNETTE_SHADER);
+}
+
+static void unloadVignette(void)
+{
+    UnloadShader(vignetteShader);
+}
+
+static void updateVignette(void)
+{
+    isVignetteOn ^= prayActionPressed(&TOGGLE_VIGNETTE[0]);
+}
+
+static void drawVignette(void)
+{
+    if (isVignetteOn)
+    {
+        prayDrawFullScreen(prayFrameCopy(), vignetteShader);
+    }
+}
+
+static PrayPlugin vignettePlugin(void)
+{
+    return (PrayPlugin){
+        .system = {.name = "Vignette", .init = loadVignette, .destroy = unloadVignette, .gameUpdate = updateVignette},
+        .input = {"Vignette", TOGGLE_VIGNETTE, 1},
+        .renderPostProcess = drawVignette,
+    };
+}
+
 int main(void)
 {
     tMemInit();
     prayEngineInitWithSize("Block builder", 1280, 720);
     prayEngineSetAntialiasing(4);
+    prayEngineRegisterPlugin(vignettePlugin());
     Scene *scene = praySceneNew("Editor", (SceneCallbacks){.init = initScene});
     praySceneSetMode(scene, SCENE_3D);
     prayEngineLoadScene(scene, NULL);

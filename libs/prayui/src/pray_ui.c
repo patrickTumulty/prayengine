@@ -1,6 +1,7 @@
 #include "pray_ui.h"
 #include "pray_input.h"
 #include "raygui.h"
+#include "raymath.h"
 #include <limits.h>
 #include <math.h>
 #include <stdio.h>
@@ -58,6 +59,12 @@ typedef struct
 
 typedef struct
 {
+    Rectangle place;
+    int layer; // Counts the calls of prayUiBegin in a frame. Higher ones are on top.
+} ShownPanel;
+
+typedef struct
+{
     PrayUiOptions options;
     PrayUiTheme theme;
     unsigned char *fontFile; // NULL for raylib's font
@@ -66,17 +73,21 @@ typedef struct
     float fontScale; // What the font was made for
     float textSize;
     float letterGap;
-    Rectangle panels[MAX_PANELS]; // Of the last frame, where the mouse belongs to the UI
+    ShownPanel panels[MAX_PANELS]; // Of the last frame, where the mouse belongs to the UI
     int panelCount;
-    Rectangle newPanels[MAX_PANELS];
+    ShownPanel newPanels[MAX_PANELS];
     int newPanelCount;
+    int layer;
     OpenPanel open;
     Edit edit;
     bool isPressFromUi; // Where the mouse button that is down was pressed
     bool isPressFromOutside;
+    int pressLayer; // NO_LAYER for a dialog
     bool wasDialogOpen;
     bool isDialogOpen;
 } UiContext;
+
+#define NO_LAYER 0 // The first one is 1
 
 static UiContext ui = {0};
 
@@ -190,14 +201,25 @@ static void makeFontForScale(float scale)
     }
 }
 
+void prayUiSetTheme(const PrayUiTheme *theme)
+{
+    ui.theme = withDefaults(theme != NULL ? *theme : DARK);
+    GuiSetFont(GetFontDefault()); // Loading a style unloads any other font
+    applyTheme(&ui.theme);
+    if (ui.textSize > 0)
+    {
+        useFont(ui.font, ui.textSize, ui.letterGap);
+    }
+}
+
 void prayUiInit(PrayUiOptions options)
 {
     const float LAYOUT_WIDTH = 960;
     const float LAYOUT_HEIGHT = 540;
-    ui = (UiContext){.options = options, .theme = withDefaults(options.theme != NULL ? *options.theme : DARK)};
+    ui = (UiContext){.options = options};
     ui.options.layoutWidth = options.layoutWidth > 0 ? options.layoutWidth : LAYOUT_WIDTH;
     ui.options.layoutHeight = options.layoutHeight > 0 ? options.layoutHeight : LAYOUT_HEIGHT;
-    applyTheme(&ui.theme);
+    prayUiSetTheme(options.theme);
     useDefaultFont();
     if (options.fontPath != NULL)
     {
@@ -237,16 +259,18 @@ float prayUiHeight(void)
 
 // ---------------------------------------------------------------- Who gets the input
 
-static bool isOverPanel(Vector2 position)
+// Of the panel that is on top there, or NO_LAYER if there is none
+static int layerAt(Vector2 position)
 {
+    int top = NO_LAYER;
     for (int i = 0; i < ui.panelCount; i++)
     {
-        if (CheckCollisionPointRec(position, ui.panels[i]))
+        if (ui.panels[i].layer > top && CheckCollisionPointRec(position, ui.panels[i].place))
         {
-            return true;
+            top = ui.panels[i].layer;
         }
     }
-    return false;
+    return top;
 }
 
 static bool isMouseDown(void)
@@ -255,8 +279,31 @@ static bool isMouseDown(void)
            IsMouseButtonDown(MOUSE_BUTTON_MIDDLE);
 }
 
+// While nothing is drawn. Between prayUiBegin and prayUiEnd, the position is in units already.
+static int layerAtMouse(void)
+{
+    return layerAt(Vector2Scale(GetMousePosition(), 1 / prayUiScale()));
+}
+
+// Several parts of a program can draw a UI of their own, so a frame is only complete when the next one begins
+static void finishFrame(void)
+{
+    memcpy(ui.panels, ui.newPanels, sizeof(ui.panels));
+    ui.panelCount = ui.newPanelCount;
+    ui.wasDialogOpen = ui.isDialogOpen;
+    if (!ui.edit.wasDrawn)
+    {
+        ui.edit = (Edit){0};
+    }
+    ui.newPanelCount = 0;
+    ui.isDialogOpen = false;
+    ui.edit.wasDrawn = false;
+    ui.layer = NO_LAYER;
+}
+
 void prayUiUpdate(void)
 {
+    finishFrame();
     if (!isMouseDown() && !IsMouseButtonReleased(MOUSE_BUTTON_LEFT))
     {
         ui.isPressFromUi = false;
@@ -264,9 +311,8 @@ void prayUiUpdate(void)
     }
     else if (!ui.isPressFromUi && !ui.isPressFromOutside)
     {
-        float scale = prayUiScale();
-        Vector2 mouse = GetMousePosition();
-        bool isOver = ui.wasDialogOpen || isOverPanel((Vector2){mouse.x / scale, mouse.y / scale});
+        ui.pressLayer = layerAtMouse();
+        bool isOver = ui.wasDialogOpen || ui.pressLayer != NO_LAYER;
         ui.isPressFromUi = isOver;
         ui.isPressFromOutside = !isOver;
     }
@@ -279,14 +325,26 @@ bool prayUiWantsMouse(void)
     {
         return true;
     }
-    float scale = prayUiScale();
-    Vector2 mouse = GetMousePosition();
-    return !ui.isPressFromOutside && isOverPanel((Vector2){mouse.x / scale, mouse.y / scale});
+    return !ui.isPressFromOutside && layerAtMouse() != NO_LAYER;
 }
 
 bool prayUiWantsKeyboard(void)
 {
     return ui.edit.isTyping || ui.wasDialogOpen;
+}
+
+bool prayUiCovers(Rectangle place)
+{
+    float scale = prayUiScale();
+    Rectangle inUnits = {place.x / scale, place.y / scale, place.width / scale, place.height / scale};
+    for (int i = 0; i < ui.panelCount; i++)
+    {
+        if (CheckCollisionRecs(ui.panels[i].place, inUnits))
+        {
+            return true;
+        }
+    }
+    return false;
 }
 
 bool prayUiIsBusy(void)
@@ -296,10 +354,19 @@ bool prayUiIsBusy(void)
 
 // ---------------------------------------------------------------- A frame
 
+static bool isBehindOtherUi(void)
+{
+    if (ui.isPressFromUi)
+    {
+        return ui.pressLayer != NO_LAYER && ui.pressLayer != ui.layer;
+    }
+    return layerAt(GetMousePosition()) > ui.layer;
+}
+
 static void lockUnlessUsable(bool isOverContent)
 {
     // Buttons of raygui also react to a mouse button that was pressed somewhere else
-    if (ui.isPressFromOutside || !isOverContent || (ui.wasDialogOpen && !ui.isDialogOpen))
+    if (ui.isPressFromOutside || !isOverContent || isBehindOtherUi() || (ui.wasDialogOpen && !ui.isDialogOpen))
     {
         GuiLock();
     }
@@ -312,9 +379,7 @@ static void lockUnlessUsable(bool isOverContent)
 void prayUiBegin(void)
 {
     float scale = prayUiScale();
-    ui.newPanelCount = 0;
-    ui.isDialogOpen = false;
-    ui.edit.wasDrawn = false;
+    ui.layer++;
     makeFontForScale(scale);
     BeginMode2D((Camera2D){.zoom = scale});
     SetMouseScale(1 / scale, 1 / scale);
@@ -325,13 +390,6 @@ void prayUiEnd(void)
     GuiUnlock();
     SetMouseScale(1, 1);
     EndMode2D();
-    memcpy(ui.panels, ui.newPanels, sizeof(ui.panels));
-    ui.panelCount = ui.newPanelCount;
-    ui.wasDialogOpen = ui.isDialogOpen;
-    if (!ui.edit.wasDrawn)
-    {
-        ui.edit = (Edit){0};
-    }
 }
 
 // ---------------------------------------------------------------- Drawing
@@ -484,7 +542,7 @@ static void claimMouse(Rectangle bounds)
 {
     if (ui.newPanelCount < MAX_PANELS)
     {
-        ui.newPanels[ui.newPanelCount++] = bounds;
+        ui.newPanels[ui.newPanelCount++] = (ShownPanel){bounds, ui.layer};
     }
 }
 
@@ -536,7 +594,7 @@ void prayUiPanelBegin(PrayUiPanel *panel, Rectangle bounds, const char *title)
                          bounds.height - top - PADDING};
     bool isOverContent = CheckCollisionPointRec(GetMousePosition(), content);
     float hidden = fmaxf(panel->contentHeight - content.height, 0);
-    if (isOverContent && !ui.wasDialogOpen)
+    if (isOverContent && !ui.wasDialogOpen && !isBehindOtherUi())
     {
         panel->scroll.y -= GetMouseWheelMove() * SCROLL_SPEED;
     }
@@ -901,6 +959,16 @@ static float stepFor(float number, const NumberRules *rules)
     return isRange ? (limits->max - limits->min) / PIXELS_FOR_ALL : fmaxf(fabsf(number) * 0.01f, 0.1f);
 }
 
+// Adding steps gives numbers like 0.76000005, which would be in files, and would never equal the default
+static float withoutNoise(float number)
+{
+    const float NOISE = 3e-7f; // Of the number. What is more than that was meant.
+    char text[32];
+    snprintf(text, sizeof(text), "%.6g", number);
+    float rounded = strtof(text, NULL);
+    return fabsf(rounded - number) <= fabsf(number) * NOISE ? rounded : number;
+}
+
 static bool dragNumber(float *number, const NumberRules *rules)
 {
     Edit *edit = &ui.edit;
@@ -924,7 +992,7 @@ static bool dragNumber(float *number, const NumberRules *rules)
         return false;
     }
     float step = stepFor(edit->startNumber, rules);
-    float dragged = prayLimitsClamp(&rules->limits, edit->startNumber + (roundf(moved) * step));
+    float dragged = withoutNoise(prayLimitsClamp(&rules->limits, edit->startNumber + (roundf(moved) * step)));
     bool isChanged = dragged != *number;
     *number = dragged;
     return isChanged;

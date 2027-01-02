@@ -6,5 +6,6 @@ void registerEntityTests(void);
 void registerComponentsTests(void);
 void registerTimeTests(void);
 void registerReversedDepthTests(void);
+void registerPluginTests(void);
 
 #endif // PRAY_ENGINE_TESTS_H

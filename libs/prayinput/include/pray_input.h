@@ -17,7 +17,8 @@
  *
  * if (prayActionPressed(&actions[ACTION_JUMP])) ...
  *
- * Read them in gameUpdate. Several lists are fine, such as one for each scene.
+ * Read them in gameUpdate. Several lists are fine, such as one for each scene. Register them as input maps (below), so
+ * that two lists with the same key don't both react to it.
  */
 
 typedef enum
@@ -26,7 +27,23 @@ typedef enum
     PRAY_BINDING_KEY,
     PRAY_BINDING_MOUSE,
     PRAY_BINDING_GAMEPAD,
+    PRAY_BINDING_AXIS, // One direction of a stick, or a trigger
 } PrayBindingKind;
+
+typedef enum
+{
+    PRAY_LEFT_STICK_LEFT,
+    PRAY_LEFT_STICK_RIGHT,
+    PRAY_LEFT_STICK_UP,
+    PRAY_LEFT_STICK_DOWN,
+    PRAY_RIGHT_STICK_LEFT,
+    PRAY_RIGHT_STICK_RIGHT,
+    PRAY_RIGHT_STICK_UP,
+    PRAY_RIGHT_STICK_DOWN,
+    PRAY_LEFT_TRIGGER,
+    PRAY_RIGHT_TRIGGER,
+    PRAY_AXIS_DIRECTION_COUNT,
+} PrayAxisDirection;
 
 typedef enum
 {
@@ -38,7 +55,7 @@ typedef enum
 typedef struct
 {
     PrayBindingKind kind;
-    int code;      // A KeyboardKey, MouseButton or GamepadButton
+    int code;      // A KeyboardKey, MouseButton, GamepadButton or PrayAxisDirection
     int modifiers; // PrayModifier values, only for keys and the mouse
 } PrayBinding;
 
@@ -58,6 +75,10 @@ typedef struct
     {                                                                                                                  \
         PRAY_BINDING_GAMEPAD, (BUTTON), 0                                                                              \
     }
+#define PRAY_PAD_AXIS(DIRECTION)                                                                                       \
+    {                                                                                                                  \
+        PRAY_BINDING_AXIS, (DIRECTION), 0                                                                              \
+    }
 
 #define PRAY_ACTION_MAX_BINDINGS 3
 
@@ -65,6 +86,7 @@ typedef struct
 {
     const char *name; // In the file with the bindings
     PrayBinding bindings[PRAY_ACTION_MAX_BINDINGS];
+    const char *label; // For players, such as "Landing gear" in a list of all keys. Can be left out.
 } PrayAction;
 
 /*
@@ -78,25 +100,98 @@ bool prayActionDown(const PrayAction *action);
 // -1, 0 or 1, for two actions that are opposites
 float prayActionAxis(const PrayAction *negative, const PrayAction *positive);
 
-// While something else uses them, such as a text field, actions don't see the keyboard or the mouse. Until the next
-// call.
-void prayInputCapture(bool isKeyboardCaptured, bool isMouseCaptured);
-
 typedef enum
 {
     PRAY_DEVICE_KEYBOARD, // And the mouse
     PRAY_DEVICE_GAMEPAD,
 } PrayDevice;
 
-// What was used last, to show the right hints. Call prayInputUpdate once per frame to keep track of it.
-void prayInputUpdate(void);
+// PrayModifier values that are held now, for clicks that mean something else with them. That isn't an action, so it
+// doesn't take the key from anything.
+int prayInputModifiers(void);
+
+// How far it is pressed, from 0 to 1. Keys and buttons are all or nothing. Sticks have no dead zone here, because games
+// shape them in different ways. For the other functions, an axis counts as pressed from half of the way.
+float prayActionAmount(const PrayAction *action);
+// The same for only one of the devices, for a game that treats sticks and keys differently
+float prayActionAmountFrom(const PrayAction *action, PrayDevice device);
+
+// ---------------------------------------------------------------- Maps
+
+/*
+ * A list of actions that is in use, so that all input is known in one place:
+ *
+ * PrayInputMapId map = prayInputRegister((PrayInputMap){"Level", actions, ACTION_COUNT, PRAY_INPUT_SCENE});
+ * ...
+ * prayInputUnregister(map);
+ *
+ * If two active maps use the same key, only one of them gets it: the one in the higher layer, or else the one that was
+ * registered first. The log says so once, as an error within a layer and as a warning between two of them. The same key
+ * twice in one map is up to the game, and both actions get it.
+ *
+ * Actions of a map that isn't active are never pressed. Turn off what has no meaning at the moment, such as the
+ * controls of the player while a menu is open. Then both can use the same keys.
+ *
+ * A list that isn't registered still works, but any active map can take its keys.
+ */
+
+typedef enum
+{
+    PRAY_INPUT_SCENE,
+    PRAY_INPUT_PLUGIN, // See pray_plugin.h
+    PRAY_INPUT_UI,     // Questions and text fields. It also gets keys that prayInputCapture keeps from the others.
+} PrayInputLayer;
+
+typedef struct
+{
+    const char *name;          // For the log, and for a list of all keys
+    const PrayAction *actions; // Have to exist until the map is unregistered. Bindings can change meanwhile.
+    int count;
+    PrayInputLayer layer;
+} PrayInputMap;
+
+typedef int PrayInputMapId; // 0 is none
+
+// Starts out active. Returns 0 if there are too many.
+PrayInputMapId prayInputRegister(PrayInputMap map);
+void prayInputUnregister(PrayInputMapId id);
+// From the next frame on, so that who gets a key doesn't depend on what was called first in this one
+void prayInputSetActive(PrayInputMapId id, bool isActive);
+bool prayInputIsActive(PrayInputMapId id);
+
+// All active maps, those that get a key first at the beginning. NULL after the last one. To show all keys that work at
+// the moment.
+const PrayInputMap *prayInputMapAt(int index);
+
+typedef struct
+{
+    const PrayInputMap *winner;
+    const PrayAction *winning;
+    const PrayInputMap *loser;
+    const PrayAction *losing;
+    PrayBinding binding; // That the losing action doesn't get
+} PrayInputConflict;
+
+// Between active maps. Returns how many there are, which can be more than fit. For a screen where players choose keys.
+int prayInputFindConflicts(PrayInputConflict conflicts[], int capacity);
+
+// ---------------------------------------------------------------- Devices
+
+// While something else uses them, such as a text field, actions don't see the keyboard or the mouse. Until the next
+// call.
+void prayInputCapture(bool isKeyboardCaptured, bool isMouseCaptured);
+
+// What was used last, to show the right hints
 PrayDevice prayInputDevice(void);
+
+// The engine calls it at the start of every frame. Only a program without prayEngineRun has to do that itself.
+void prayInputUpdate(void);
 
 #define PRAY_NO_GAMEPAD (-1)
 // The first real gamepad, or PRAY_NO_GAMEPAD. Skips keyboards that also report a joystick, which raylib counts as one.
 int prayGamepadFind(void);
 
-// "Ctrl+Shift+Z", "Mouse left" or "Pad A". The text is valid until the next few calls.
+// "Ctrl+Shift+Z", "Mouse left", "Pad A" or "Pad left stick up". The text is valid until the next few calls.
 const char *prayBindingText(PrayBinding binding);
 // False if the text isn't a binding
 bool prayBindingFromText(const char *text, PrayBinding *binding);
@@ -122,6 +217,7 @@ typedef struct
     bool (*isMousePressed)(int button);
     bool (*isPadDown)(int button);
     bool (*isPadPressed)(int button);
+    float (*padAxis)(int direction); // From 0 to 1, for a PrayAxisDirection
 } PrayInputSource;
 
 void prayInputSetSource(const PrayInputSource *source);
